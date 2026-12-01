@@ -113,7 +113,7 @@ public class EnemyGolem : MonoBehaviour,IBoss
                 // Jika pemain dalam jarak tembak, Golem berhenti dan menembak
                 else
                 {
-                    rb.velocity = Vector2.zero;
+                    rb.linearVelocity = Vector2.zero;
                     ShootRadialAttack();
                 }
             }
@@ -142,7 +142,7 @@ public class EnemyGolem : MonoBehaviour,IBoss
     void ChasePlayer()
     {
         Vector3 direction = (target.position - transform.position).normalized;
-        rb.velocity = new Vector2(direction.x, direction.y) * moveSpeed;
+        rb.linearVelocity = new Vector2(direction.x, direction.y) * moveSpeed;
     }
 
     // =============================
@@ -229,7 +229,7 @@ public class EnemyGolem : MonoBehaviour,IBoss
     public void Die()
     {
         animator.SetTrigger("Death");
-        rb.velocity = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
         moveSpeed = 0;
         GetComponent<Collider2D>().enabled = false;
 

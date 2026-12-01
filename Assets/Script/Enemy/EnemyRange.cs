@@ -37,10 +37,10 @@ public class EnemyRange : MonoBehaviour
         // Jika berada di luar shooting range, musuh bergerak mendekati pemain
         if (distanceFromPlayer > shootingRange) {
             transform.position = Vector2.MoveTowards(transform.position, target.position, moveSpeed * Time.deltaTime);
-            rb.velocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed; // Memastikan musuh terus bergerak
+            rb.linearVelocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed; // Memastikan musuh terus bergerak
         } else {
             // Jika berada di dalam shooting range, musuh berhenti dan menembak
-            rb.velocity = Vector2.zero; // Berhenti bergerak
+            rb.linearVelocity = Vector2.zero; // Berhenti bergerak
             Shoot(); 
         }
 
@@ -92,7 +92,7 @@ public class EnemyRange : MonoBehaviour
 
     public void Die() {
         animator.SetTrigger("Death");
-        rb.velocity = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
         moveSpeed = 0;
         GetComponent<Collider2D>().enabled = false;
         ScoreManager.Instance.AddScore(score);

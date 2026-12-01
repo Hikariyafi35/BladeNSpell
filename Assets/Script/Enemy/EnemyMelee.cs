@@ -40,7 +40,7 @@ public class EnemyMelee : MonoBehaviour
 
     private void FixedUpdate() {
         if(target){
-            rb.velocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed;
+            rb.linearVelocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed;
         }
     }
 
@@ -73,7 +73,7 @@ public class EnemyMelee : MonoBehaviour
     public void Die(){
         
         animator.SetTrigger("Death");
-        rb.velocity = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
         moveSpeed = 0;
         GetComponent<Collider2D>().enabled = false;
         ScoreManager.Instance.AddScore(score);

@@ -78,7 +78,7 @@ public class BOD : MonoBehaviour,IBoss
 
         // Arahkan proyektil ke pemain
         Vector2 direction = (new Vector2(player.position.x, player.position.y) - spawnPosition).normalized; // Ubah player.position menjadi Vector2
-        projectile.GetComponent<Rigidbody2D>().velocity = direction * 5f; // Sesuaikan kecepatan proyektil sesuai keinginan
+        projectile.GetComponent<Rigidbody2D>().linearVelocity = direction * 5f; // Sesuaikan kecepatan proyektil sesuai keinginan
         
 
         Debug.Log("Goblin King launches a range attack!");
@@ -131,7 +131,7 @@ public class BOD : MonoBehaviour,IBoss
     {
         Vector3 direction = (player.position - transform.position).normalized;
         moveDirection = direction;
-        rb.velocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed;
+        rb.linearVelocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed;
         FlipSprite();
     }
 
@@ -167,7 +167,7 @@ public class BOD : MonoBehaviour,IBoss
     public void Die()
     {
         Debug.Log("Boss Died");
-        rb.velocity = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
         moveSpeed = 0;
         GetComponent<Collider2D>().enabled = false;
         Destroy(gameObject);

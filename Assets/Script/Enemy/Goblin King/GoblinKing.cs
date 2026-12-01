@@ -41,11 +41,11 @@ public class GoblinKing : MonoBehaviour,IBoss
     public Collider2D meleeHitbox;
     public Animator animator;
 
-    public void InitializeBoss(TMP_Text bossNameUI)
+    // Inisialisasi dan Awake tetap tidak berubah
+        public void InitializeBoss(TMP_Text bossNameUI)
     {
         bossNameUI.text = bossName;  // Set nama boss di UI
     }
-    // Inisialisasi dan Awake tetap tidak berubah
     private void Awake()
     {
         gameManager = FindObjectOfType<GamaManager>();
@@ -63,49 +63,48 @@ public class GoblinKing : MonoBehaviour,IBoss
         }
     }
 
-    // Update method yang dimodifikasi
     private void Update()
     {
         if (player != null)
         {
-            // Cek apakah Goblin King harus berhenti serang dan heal
-            if (Time.time > lastStopAttackTime + stopAttackDuration)
-            {
-                // Cek jika health Goblin King berkurang dan belum penuh
-                if (health < maxHealth)
-                {
-                    StartHealing();
-                }
-                else
-                {
-                    // Jika health penuh, teruskan aksi normal
-                    MoveTowardsPlayer();
-                    CheckMeleeAttack(); // Periksa apakah bisa menyerang melee
-
-                    // Periksa apakah pemain berada di dalam area melee
-                    if (Vector2.Distance(player.position, transform.position) > meleeRadius)
-                    {
-                        CheckPlayerInRange();  // Jika tidak dalam area melee, periksa range attack
-                    }
-                }
-            }
-            else
-            {
-                // Lanjutkan dengan serangan seperti biasa jika tidak sedang berhenti
-                MoveTowardsPlayer();  // Gerakkan boss menuju pemain
-                CheckMeleeAttack();  // Cek apakah bisa menyerang dengan melee
-
-                // Cek jika pemain berada di luar area melee, baru lakukan range attack
-                if (Vector2.Distance(player.position, transform.position) > meleeRadius)
-                {
-                    CheckPlayerInRange();  // Cek apakah player berada di dalam radius attack untuk range
-                }
-
-                CheckPlayerOutOfRangeForTeleport();
-            }
+            // Panggil HandleAttacks untuk menangani semua jenis serangan
+            HandleAttacks();
         }
     }
 
+    // Fungsi untuk menangani serangan berdasarkan jarak ke pemain
+    private void HandleAttacks()
+    {
+        float distanceToPlayer = Vector2.Distance(transform.position, player.position);
+
+        // Cek apakah Goblin King harus berhenti serang dan heal
+        if (Time.time > lastStopAttackTime + stopAttackDuration)
+        {
+            // Cek jika health Goblin King berkurang dan belum penuh
+            if (health < maxHealth)
+            {
+                StartHealing();
+            }
+            else
+            {
+                // Jika health penuh, lanjutkan aksi normal
+                if (distanceToPlayer <= meleeRadius && Time.time > lastMeleeTime + meleeDelay)
+                {
+                    animator.SetTrigger("MeleeAttack");
+                    CheckMeleeAttack();
+                }
+                else if (distanceToPlayer <= attackRadius && distanceToPlayer > meleeRadius && Time.time > lastShootTime + shootDelay)
+                {
+                    animator.SetTrigger("RangeAttack");
+                    CheckPlayerInRange();
+                }
+                else if (distanceToPlayer > attackRadius && Time.time > lastTeleportTime + teleportDelay)
+                {
+                    CheckPlayerOutOfRangeForTeleport();
+                }
+            }
+        }
+    }
 
     // Fungsi untuk memulai healing dan berhenti menyerang
     private void StartHealing()
@@ -117,7 +116,7 @@ public class GoblinKing : MonoBehaviour,IBoss
         animator.SetTrigger("Heal");  // Pastikan trigger "Heal" ada di Animator
 
         // Hentikan pergerakan Goblin King selama healing
-        rb.velocity = Vector2.zero; // Hentikan pergerakan dengan mengatur velocity ke zero
+        rb.linearVelocity = Vector2.zero; // Hentikan pergerakan dengan mengatur velocity ke zero
 
         // Heal Goblin King
         health += healAmount;  // Heal boss
@@ -137,7 +136,6 @@ public class GoblinKing : MonoBehaviour,IBoss
         lastStopAttackTime = Time.time;  // Reset timer untuk healing berikutnya
 
         // Kembalikan pergerakan Goblin King setelah healing selesai
-        // Pastikan jika Goblin King sedang bergerak, velocity kembali ke arah yang benar
         MoveTowardsPlayer();  // Lanjutkan pergerakan menuju pemain setelah selesai healing
 
         Debug.Log("Goblin King stops healing and is ready to attack!");
@@ -148,7 +146,7 @@ public class GoblinKing : MonoBehaviour,IBoss
     private void CheckPlayerInRange()
     {
         float distanceToPlayer = Vector2.Distance(player.position, transform.position);
-        isPlayerInRange = distanceToPlayer <= attackRadius;
+        isPlayerInRange = distanceToPlayer <= attackRadius; //range attack selector
 
         // Pastikan animasi range attack dipicu jika player berada di luar melee radius dan tidak sedang healing
         if (isPlayerInRange && distanceToPlayer > meleeRadius && Time.time > lastShootTime + shootDelay && !isHealing)
@@ -185,7 +183,7 @@ public class GoblinKing : MonoBehaviour,IBoss
         {
             GameObject projectile = Instantiate(projectilePrefab, shootPoint.position, Quaternion.identity);
             Vector2 direction = (player.position - shootPoint.position).normalized;
-            projectile.GetComponent<Rigidbody2D>().velocity = direction * 5f;
+            projectile.GetComponent<Rigidbody2D>().linearVelocity = direction * 5f;
 
             yield return new WaitForSeconds(shootDelay);
         }
@@ -262,7 +260,7 @@ public class GoblinKing : MonoBehaviour,IBoss
     {
         Vector3 direction = (player.position - transform.position).normalized;
         moveDirection = direction;
-        rb.velocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed;
+        rb.linearVelocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed;
         FlipSprite();
     }
 
@@ -296,23 +294,23 @@ public class GoblinKing : MonoBehaviour,IBoss
     }
 
     public void Die()
-{
-    // Memicu animasi kematian
-    animator.SetTrigger("Die");  // Pastikan trigger "Die" ada di Animator
+    {
+        // Memicu animasi kematian
+        animator.SetTrigger("Die");  // Pastikan trigger "Die" ada di Animator
 
-    // Menonaktifkan pergerakan dan menunggu animasi selesai
-    rb.velocity = Vector2.zero;  // Menghentikan pergerakan saat kematian
-    moveSpeed = 0;  // Memastikan Goblin King tidak bergerak
+        // Menonaktifkan pergerakan dan menunggu animasi selesai
+        rb.linearVelocity = Vector2.zero;  // Menghentikan pergerakan saat kematian
+        moveSpeed = 0;  // Memastikan Goblin King tidak bergerak
 
-    // Menonaktifkan collider agar Goblin King tidak berinteraksi dengan dunia setelah mati
-    GetComponent<Collider2D>().enabled = false;
+        // Menonaktifkan collider agar Goblin King tidak berinteraksi dengan dunia setelah mati
+        GetComponent<Collider2D>().enabled = false;
 
-    // Menghancurkan GameObject setelah animasi kematian selesai (misalnya setelah 2 detik)
-    Destroy(gameObject, 2f);  // Hancurkan setelah 2 detik atau sesuaikan dengan durasi animasi
+        // Menghancurkan GameObject setelah animasi kematian selesai (misalnya setelah 2 detik)
+        Destroy(gameObject, 2f);  // Hancurkan setelah 2 detik atau sesuaikan dengan durasi animasi
 
-    // Memanggil fungsi untuk menangani kematian Boss
-    gameManager.OnBossDeath();  // Menandakan bahwa Boss telah mati
-}
+        // Memanggil fungsi untuk menangani kematian Boss
+        gameManager.OnBossDeath();  // Menandakan bahwa Boss telah mati
+    }
 
     private void OnDrawGizmosSelected()
     {

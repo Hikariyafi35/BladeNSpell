@@ -12,7 +12,7 @@ public class ProjectilePlayer : MonoBehaviour
     {
         Debug.Log("Bullet spawned at: " + transform.position);
         rb = GetComponent<Rigidbody2D>();
-        rb.velocity = transform.right * bulletSpeed;
+        rb.linearVelocity = transform.right * bulletSpeed;
 
         // Abaikan collider dengan player
         GameObject player = GameObject.FindGameObjectWithTag("Player");

@@ -64,7 +64,7 @@ public class RangeAttack : MonoBehaviour
             GameObject bullet = Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
             Vector2 fireDirection = weaponObject.transform.right; // arah horizontal dari rotasi
 
-            bullet.GetComponent<Rigidbody2D>().velocity = fireDirection * bulletSpeed;
+            bullet.GetComponent<Rigidbody2D>().linearVelocity = fireDirection * bulletSpeed;
             // Mainkan SFX saat tembakan
             if (audioSource != null && shootSFX != null)
             {

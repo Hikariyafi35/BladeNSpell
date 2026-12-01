@@ -22,7 +22,7 @@ public class BulletBasicFireworm : MonoBehaviour
 
         // Mengatur arah peluru menuju player
         Vector2 moveDir = (target.transform.position - transform.position).normalized * speed;
-        bulletRB.velocity = new Vector2(moveDir.x, moveDir.y);
+        bulletRB.linearVelocity = new Vector2(moveDir.x, moveDir.y);
 
         // Flip sprite jika peluru bergerak ke kiri
         FlipSprite(moveDir.x);

@@ -73,7 +73,7 @@ public class KingSlime : MonoBehaviour, IBoss
     {
         Vector3 direction = (player.position - transform.position).normalized;
         moveDirection = direction;
-        rb.velocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed;
+        rb.linearVelocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed;
         FlipSprite();
     }
 
@@ -147,7 +147,7 @@ public class KingSlime : MonoBehaviour, IBoss
     {
         Debug.Log("Preparing Charge Attack");
         isCharging = true;
-        rb.velocity = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
 
         // Draw line to player position and gradually extend
         Vector3 chargeTarget = player.position;
@@ -170,10 +170,10 @@ public class KingSlime : MonoBehaviour, IBoss
         lineRenderer.positionCount = 0;
 
         Vector3 chargeDirection = (chargeTarget - transform.position).normalized;
-        rb.velocity = chargeDirection * chargeSpeed;
+        rb.linearVelocity = chargeDirection * chargeSpeed;
 
         yield return new WaitForSeconds(1f); // Charge duration
-        rb.velocity = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
         isCharging = false;
     }
 
@@ -232,7 +232,7 @@ public class KingSlime : MonoBehaviour, IBoss
         Debug.Log("Enemy Died");
         animator.SetTrigger("Die");  // Memicu animasi kematian
 
-        rb.velocity = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
         moveSpeed = 0;
         GetComponent<Collider2D>().enabled = false;
         Destroy(gameObject, 2f);  // Hancurkan objek setelah animasi selesai

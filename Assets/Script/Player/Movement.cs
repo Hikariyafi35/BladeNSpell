@@ -31,9 +31,9 @@ public class Movement : MonoBehaviour
 
     private void FixedUpdate(){
         if (!isDead && !isGameOver) { // Cek kondisi sebelum menggerakkan karakter
-            rb.velocity = input * speed;
+            rb.linearVelocity = input * speed;
         } else {
-            rb.velocity = Vector2.zero; // Set ke nol agar karakter benar-benar berhenti
+            rb.linearVelocity = Vector2.zero; // Set ke nol agar karakter benar-benar berhenti
         }
 
         if(isWalking && !isDead && !isGameOver) {
