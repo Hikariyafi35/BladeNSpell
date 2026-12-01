@@ -42,8 +42,8 @@ public class RoguelikeUpgradeData
                 : $"Wider blade slash, faster swing & +25% damage (Lv {next})",
             RoguelikeUpgradeId.MagicArrowVolley => next switch
             {
-                2 => "Evolves Arrows into BLAZING FIRE ARROWS! Fires 2 piercing shots",
-                4 => "Evolves Arrows into VOID PHANTOM ARROWS! Fires 3 heavy piercing shots",
+                2 => "Evolves Arrows into ARCANE BLUE ARROWS! Fires 2 piercing shots",
+                3 => "Evolves Arrows into VOID PHANTOM ARROWS! Fires 2 heavy piercing shots",
                 _ => $"Auto-fires {1 + next / 2} evolved piercing Magic Arrows at nearest foe"
             },
             RoguelikeUpgradeId.ThunderCall => next == 1

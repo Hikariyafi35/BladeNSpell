@@ -9,13 +9,15 @@ public class Healthbar : MonoBehaviour
     public Image healthBar;
     public Image shieldBar;
     public Canvas gameOverCanvas;
-    public float damageInterval = 0.4f;
+    public float damageInterval = 0.65f;
 
-    [Header("Crowd Contact & Damage Feel")]
-    [SerializeField] private float perEnemyContactCooldown = 0.38f;
-    [SerializeField] private float projectileDamageCooldown = 0.10f;
+    [Header("Balanced Contact & Crowd Damage")]
+    [SerializeField] private float perEnemyContactCooldown = 0.85f;
+    [SerializeField] private float globalContactGraceWindow = 0.22f;
+    [SerializeField] private float projectileDamageCooldown = 0.25f;
 
     private readonly Dictionary<int, float> enemyLastContactHit = new Dictionary<int, float>();
+    private float lastAnyContactDamageTime = -10f;
     private float lastNonContactDamageTime = -10f;
     private float lastFeedbackTime = -10f;
     private float targetHealthFill = 1f;
@@ -37,6 +39,7 @@ public class Healthbar : MonoBehaviour
         if (character == null) character = GetComponent<Character>();
         if (character != null)
         {
+            if (character.maxHealth < 40) character.maxHealth = 40;
             character.currentHealth = character.maxHealth;
         }
 
@@ -85,9 +88,15 @@ public class Healthbar : MonoBehaviour
     {
         if (isDead || other == null || !other.CompareTag("Enemy")) return;
 
-        // Track cooldown PER ENEMY so getting swarmed by many enemies drains HP drastically!
-        int enemyId = other.GetInstanceID();
         float now = Time.time;
+        // Brief global grace window prevents instant 1-frame burst deaths when swarmed,
+        // while still draining HP rapidly (~4-5 hits/sec) if you stay stuck in a crowd!
+        if (now - lastAnyContactDamageTime < globalContactGraceWindow)
+        {
+            return;
+        }
+
+        int enemyId = other.GetInstanceID();
         if (enemyLastContactHit.TryGetValue(enemyId, out float lastHit) && now - lastHit < perEnemyContactCooldown)
         {
             return;
@@ -97,23 +106,19 @@ public class Healthbar : MonoBehaviour
         if (dmg > 0)
         {
             enemyLastContactHit[enemyId] = now;
+            lastAnyContactDamageTime = now;
             TakeDamage(dmg, ignoreIFrames: true);
         }
     }
 
     private int ExtractEnemyContactDamage(GameObject enemyObj)
     {
-        if (enemyObj.TryGetComponent<EnemyMelee>(out var melee) && melee.IsAlive) return Mathf.Max(2, melee.damageCaused);
-        if (enemyObj.TryGetComponent<EnemyRange>(out var range) && range.IsAlive) return Mathf.Max(2, range.damageCaused);
-        if (enemyObj.TryGetComponent<BossBase>(out var boss) && boss.IsAlive) return Mathf.Max(3, boss.contactDamage);
+        if (enemyObj.TryGetComponent<EnemyMelee>(out var melee) && melee.IsAlive) return Mathf.Max(1, melee.damageCaused);
+        if (enemyObj.TryGetComponent<EnemyRange>(out var range) && range.IsAlive) return Mathf.Max(1, range.damageCaused);
+        if (enemyObj.TryGetComponent<BossBase>(out var boss) && boss.IsAlive) return Mathf.Max(2, boss.contactDamage);
         return 0;
     }
 
-    /// <summary>
-    /// Unified entry point for ALL player damage (swarms, bullets, boss attacks).
-    /// Swarm contact passes ignoreIFrames: true (throttled per enemy); projectiles use brief guard.
-    /// Absorbs through Shield first.
-    /// </summary>
     public void TakeDamage(int damage, bool ignoreIFrames = false)
     {
         if (isDead || damage <= 0 || character == null) return;
@@ -141,9 +146,8 @@ public class Healthbar : MonoBehaviour
         {
             character.currentHealth = Mathf.Max(0, character.currentHealth - incoming);
 
-            // Throttle heavy screen shake/flash slightly so 8 simultaneous hits feel punchy without blinding the player
             float now = Time.unscaledTime;
-            if (now - lastFeedbackTime >= 0.08f)
+            if (now - lastFeedbackTime >= 0.12f)
             {
                 lastFeedbackTime = now;
                 if (hitFlash != null) hitFlash.FlashRed(0.11f);
@@ -154,8 +158,8 @@ public class Healthbar : MonoBehaviour
                 }
                 if (GameFeelManager.Instance != null)
                 {
-                    GameFeelManager.Instance.ScreenFlash(GameFeelManager.PaletteCrimson, 0.30f, 0.14f);
-                    GameFeelManager.Instance.Shake(0.36f, 0.16f);
+                    GameFeelManager.Instance.ScreenFlash(GameFeelManager.PaletteCrimson, 0.26f, 0.14f);
+                    GameFeelManager.Instance.Shake(0.30f, 0.15f);
                 }
             }
 
@@ -181,7 +185,7 @@ public class Healthbar : MonoBehaviour
         Color c = spriteRenderer.color;
         c.a = 0.55f;
         spriteRenderer.color = c;
-        yield return new WaitForSeconds(0.08f);
+        yield return new WaitForSeconds(0.09f);
 
         if (spriteRenderer != null)
         {

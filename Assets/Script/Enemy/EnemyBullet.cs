@@ -37,8 +37,12 @@ public class EnemyBullet : MonoBehaviour, IPoolable
         if (bulletRB == null) bulletRB = GetComponent<Rigidbody2D>();
 
         Vector2 normDir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right;
+        float angle = Mathf.Atan2(normDir.y, normDir.x) * Mathf.Rad2Deg;
+        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+
         if (bulletRB != null)
         {
+            bulletRB.angularVelocity = 0f;
             bulletRB.linearVelocity = normDir * spd;
         }
     }

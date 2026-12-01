@@ -48,7 +48,7 @@ public class EnemyMelee : MonoBehaviour, IDamageable, IPoolable
 
         baseMoveSpeed = moveSpeed > 0.1f ? moveSpeed : 2.4f;
         baseMaxHealth = maxHealth > 0.5f ? maxHealth : 5f;
-        baseDamageCaused = damageCaused > 0 ? damageCaused : 2;
+        baseDamageCaused = damageCaused > 0 ? damageCaused : 1;
         baseScore = score > 0 ? score : 10;
         baseLocalScale = transform.localScale;
     }
@@ -135,10 +135,10 @@ public class EnemyMelee : MonoBehaviour, IDamageable, IPoolable
     {
         int w = Mathf.Max(1, wave);
         float delta = w - 1;
-        // Progressive wave scaling: enemies grow noticeably tougher, faster, and deadlier!
-        float hpScale = 1f + delta * 0.30f + delta * delta * 0.022f;
-        float dmgScale = 1f + delta * 0.18f;
-        float speedScale = Mathf.Min(1.85f, 1f + delta * 0.055f);
+        // Progressive wave scaling: enemies grow tougher & deadlier smoothly without unfair early spikes
+        float hpScale = 1f + delta * 0.28f + delta * delta * 0.02f;
+        float dmgScale = 1f + delta * 0.10f;
+        float speedScale = Mathf.Min(1.75f, 1f + delta * 0.045f);
 
         maxHealth = baseMaxHealth * hpScale;
         health = maxHealth;

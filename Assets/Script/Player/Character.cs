@@ -34,7 +34,7 @@ public class Character : MonoBehaviour
 
     [Header("Progression Cadence")]
     [SerializeField] private int levelsPerSkillChoice = 1;
-    [SerializeField] private int levelsPerBoss = 10;
+    [SerializeField] private int levelsPerBoss = 5;
 
     private float displayedExpFill;
     private float hpRegenBuffer;
@@ -43,7 +43,7 @@ public class Character : MonoBehaviour
 
     private void Start()
     {
-        if (maxHealth < 20) maxHealth = 30;
+        if (maxHealth < 40) maxHealth = 40;
         if (currentHealth <= 0 || currentHealth > maxHealth) currentHealth = maxHealth;
 
         // Fast, rewarding XP curve tuned for 5-level spell card cadence
@@ -177,9 +177,9 @@ public class Character : MonoBehaviour
             }
         }
 
-        // Summon next boss every 10 levels (Level 10, 20, 30, ...)
+        // Pause enemy spawning & summon next boss once remaining enemies are cleared (every 5 levels)
         int bossInterval = Mathf.Max(1, levelsPerBoss);
-        if (currentLevel % bossInterval == 0 && gamaManager != null && !gamaManager.IsBossActive)
+        if (currentLevel % bossInterval == 0 && gamaManager != null && !gamaManager.IsBossEncounterInProgress)
         {
             SummonNextBoss();
         }
@@ -209,7 +209,7 @@ public class Character : MonoBehaviour
         }
 
         bossesSpawnedCount++;
-        gamaManager.SummonBoss(chosenBoss);
+        gamaManager.QueueBossAfterWaveClear(chosenBoss);
     }
 
     public void IncreaseMaxHealth(int bonus, bool healBonus = true)

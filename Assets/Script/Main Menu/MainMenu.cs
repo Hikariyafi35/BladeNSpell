@@ -1,72 +1,88 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class MainMenu : MonoBehaviour
 {
-    void Update()
-    {}
-        public void Menu()
+    private TitleScreenPolish titlePolish;
+
+    private void Awake()
     {
+        Time.timeScale = 1f;
+
+        // Auto-attach TitleScreenPolish when on the MainMenu scene so zero manual scene wiring is needed
+        if (SceneManager.GetActiveScene().name == "MainMenu")
+        {
+            titlePolish = GetComponent<TitleScreenPolish>() ?? gameObject.AddComponent<TitleScreenPolish>();
+        }
+    }
+
+    private void LoadWithTransition(string sceneName)
+    {
+        Time.timeScale = 1f;
+        if (titlePolish != null)
+        {
+            titlePolish.FadeAndLoadScene(sceneName);
+        }
+        else
+        {
+            SceneManager.LoadScene(sceneName);
+        }
+    }
+
+    public void Menu()
+    {
+        Time.timeScale = 1f;
         SceneManager.LoadSceneAsync(0);
-        
     }
 
     public void PlayGame(string InGame)
     {
-        SceneManager.LoadScene(InGame);
-        
+        LoadWithTransition(InGame);
     }
+
     public void ExitMainMenu(string MainMenu)
     {
-        SceneManager.LoadScene(MainMenu);
-        
+        LoadWithTransition(MainMenu);
     }
+
     public void Option(string option)
     {
-        SceneManager.LoadScene(option);
-        
+        if (titlePolish != null)
+        {
+            titlePolish.ToggleSettingsModal();
+            return;
+        }
+        LoadWithTransition(option);
     }
 
     public void Credit(string credit)
     {
-        SceneManager.LoadScene(credit);
-        
+        LoadWithTransition(credit);
     }
-    public void Continue(string win){
-        SceneManager.LoadScene(win);
+
+    public void Continue(string win)
+    {
+        LoadWithTransition(win);
     }
-    // public void LeaderBoard(string LeaderBoard)
-    // {
-    //     ScoreManager.Instance.SaveCurrentScore();
-        
-        
-    //     SceneManager.LoadScene(LeaderBoard);
-        
-    // }
-    public void ClaimScore(string ClaimScore){
-        SceneManager.LoadScene(ClaimScore);
+
+    public void ClaimScore(string ClaimScore)
+    {
+        LoadWithTransition(ClaimScore);
     }
-    public void Leaderboard(string LeaderBoard){
-        SceneManager.LoadScene(LeaderBoard);
+
+    public void Leaderboard(string LeaderBoard)
+    {
+        LoadWithTransition(LeaderBoard);
     }
-    
-    // public void Pouse()
-    // {
-    //     SceneManager.LoadSceneAsync(4);
-        
-        
-    // }
 
     public void Quit()
     {
         Debug.Log("QUIT");
         Application.Quit();
-
-    }
-    public void MainnMenu(string mainMenu){
-        SceneManager.LoadScene(mainMenu);
     }
 
+    public void MainnMenu(string mainMenu)
+    {
+        LoadWithTransition(mainMenu);
+    }
 }

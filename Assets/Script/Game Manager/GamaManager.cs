@@ -29,6 +29,10 @@ public class GamaManager : MonoBehaviour
     private readonly List<IBoss> activeBossScripts = new List<IBoss>();
     private float displayedBossFill = 1f;
 
+    // Boss wave-clear gate: pause enemy spawning -> wait until remaining enemies are cleared -> spawn boss -> resume on boss death
+    private GameObject pendingBossPrefab;
+    private bool isWaitingForWaveClear;
+
     public bool IsBossActive
     {
         get
@@ -37,6 +41,8 @@ public class GamaManager : MonoBehaviour
             return activeBossScripts.Count > 0;
         }
     }
+
+    public bool IsBossEncounterInProgress => isWaitingForWaveClear || IsBossActive;
 
     public float ElapsedRunTime { get; private set; }
     public int TotalKills { get; private set; }
@@ -136,14 +142,14 @@ public class GamaManager : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
 
-        // Place cleanly at Top-Right so it NEVER overlaps the Top-Center "LEVEL : X" & EXP bar!
-        var pillGo = new GameObject("TopRightHudPill");
+        // Place cleanly at Top-Left corner so it never overlaps Top-Center EXP/Level or Top-Right UI
+        var pillGo = new GameObject("TopLeftHudPill");
         pillGo.transform.SetParent(canvasGo.transform, false);
         var rect = pillGo.AddComponent<RectTransform>();
-        rect.anchorMin = new Vector2(1f, 1f);
-        rect.anchorMax = new Vector2(1f, 1f);
-        rect.pivot = new Vector2(1f, 1f);
-        rect.anchoredPosition = new Vector2(-24f, -18f);
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(24f, -18f);
         rect.sizeDelta = new Vector2(360f, 44f);
 
         var bg = pillGo.AddComponent<Image>();
@@ -179,7 +185,17 @@ public class GamaManager : MonoBehaviour
             transform.position = Vector3.MoveTowards(transform.position, targetPosition, moveSpeed * Time.deltaTime);
         }
 
-        if (activeBossScripts.Count > 0)
+        if (isWaitingForWaveClear && pendingBossPrefab != null)
+        {
+            if (EnemySpawner.GetAliveRegularEnemyCount() <= 0)
+            {
+                GameObject toSummon = pendingBossPrefab;
+                pendingBossPrefab = null;
+                isWaitingForWaveClear = false;
+                SummonBoss(toSummon);
+            }
+        }
+        else if (activeBossScripts.Count > 0)
         {
             PruneDeadBossReferences();
             if (activeBossScripts.Count > 0)
@@ -201,8 +217,21 @@ public class GamaManager : MonoBehaviour
 
         int minutes = Mathf.FloorToInt(ElapsedRunTime / 60f);
         int seconds = Mathf.FloorToInt(ElapsedRunTime % 60f);
-        int nextBossLv = playerCharacter != null ? playerCharacter.GetNextBossLevel() : 10;
-        survivalHudText.text = $"{minutes:00}:{seconds:00}  |  KILLS {TotalKills}  |  BOSS LV {nextBossLv}";
+
+        if (isWaitingForWaveClear)
+        {
+            int left = EnemySpawner.GetAliveRegularEnemyCount();
+            survivalHudText.text = $"{minutes:00}:{seconds:00}  |  CLEAR FOES: {left}";
+        }
+        else if (IsBossActive)
+        {
+            survivalHudText.text = $"{minutes:00}:{seconds:00}  |  KILLS {TotalKills}  |  BOSS FIGHT!";
+        }
+        else
+        {
+            int nextBossLv = playerCharacter != null ? playerCharacter.GetNextBossLevel() : 5;
+            survivalHudText.text = $"{minutes:00}:{seconds:00}  |  KILLS {TotalKills}  |  BOSS LV {nextBossLv}";
+        }
     }
 
     public void RegisterKill(int scoreReward)
@@ -214,9 +243,40 @@ public class GamaManager : MonoBehaviour
         }
     }
 
+    public void QueueBossAfterWaveClear(GameObject bossPrefab)
+    {
+        if (bossPrefab == null || IsBossEncounterInProgress) return;
+
+        SetAllSpawnersPaused(true);
+
+        if (EnemySpawner.GetAliveRegularEnemyCount() <= 0)
+        {
+            SummonBoss(bossPrefab);
+            return;
+        }
+
+        pendingBossPrefab = bossPrefab;
+        isWaitingForWaveClear = true;
+
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.ShowBanner("BOSS INCOMING! CLEAR REMAINING FOES!", GameFeelManager.PaletteEmberGold, 1.8f);
+        }
+    }
+
+    private void SetAllSpawnersPaused(bool paused)
+    {
+        foreach (var spawner in FindObjectsByType<EnemySpawner>(FindObjectsSortMode.None))
+        {
+            if (spawner != null) spawner.SetSpawningPaused(paused);
+        }
+    }
+
     public void SummonBoss(GameObject bossPrefab)
     {
         if (IsBossActive || bossPrefab == null) return;
+
+        SetAllSpawnersPaused(true);
 
         Vector3 spawnPos = ComputeFairBossSpawnPosition(Vector2.zero);
         GameObject mainBoss = SpawnSingleBossInstance(bossPrefab, spawnPos);
@@ -360,7 +420,12 @@ public class GamaManager : MonoBehaviour
     {
         activeBossObjects.Clear();
         activeBossScripts.Clear();
+        isWaitingForWaveClear = false;
+        pendingBossPrefab = null;
         ToggleExpBar(true);
+
+        // Resume regular enemy spawning now that the boss is defeated!
+        SetAllSpawnersPaused(false);
 
         if (GameFeelManager.Instance != null)
         {

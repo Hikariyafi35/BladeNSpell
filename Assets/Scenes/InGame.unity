@@ -147127,6 +147127,7 @@ MonoBehaviour:
   gameOverCanvas: {fileID: 268961072}
   damageInterval: 1
   perEnemyContactCooldown: 0.38
+  globalContactGraceWindow: 0.22
   projectileDamageCooldown: 0.1
 --- !u!114 &1348070416027985835
 MonoBehaviour:
@@ -148237,7 +148238,7 @@ MonoBehaviour:
   hpRegenPerSecond: 0
   shieldRegenInterval: 0
   levelsPerSkillChoice: 1
-  levelsPerBoss: 10
+  levelsPerBoss: 5
 --- !u!1001 &6247920802480963243
 PrefabInstance:
   m_ObjectHideFlags: 0

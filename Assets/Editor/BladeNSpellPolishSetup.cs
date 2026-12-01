@@ -593,7 +593,7 @@ public static class BladeNSpellPolishSetup
                 charSo.FindProperty("levelupManager").objectReferenceValue = levelupMgr;
             }
             charSo.FindProperty("levelsPerSkillChoice").intValue = 1;
-            charSo.FindProperty("levelsPerBoss").intValue = 10;
+            charSo.FindProperty("levelsPerBoss").intValue = 5;
             charSo.ApplyModifiedPropertiesWithoutUndo();
 
             var skillMgr = character.GetComponent<RoguelikeSkillManager>() ?? character.gameObject.AddComponent<RoguelikeSkillManager>();

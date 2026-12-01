@@ -49,9 +49,20 @@ public class BulletBasicFireworm : MonoBehaviour, IPoolable
     public void LaunchInDirection(Vector2 dir, float customSpeed = -1f)
     {
         float spd = customSpeed > 0f ? customSpeed : (speed > 0.1f ? speed : 7f);
-        Vector2 moveDir = dir.normalized * spd;
-        if (bulletRB != null) bulletRB.linearVelocity = moveDir;
-        if (bulletSprite != null) bulletSprite.flipX = moveDir.x < 0f;
+        Vector2 normDir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right;
+        float angle = Mathf.Atan2(normDir.y, normDir.x) * Mathf.Rad2Deg;
+        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+
+        if (bulletRB != null)
+        {
+            bulletRB.angularVelocity = 0f;
+            bulletRB.linearVelocity = normDir * spd;
+        }
+        if (bulletSprite != null)
+        {
+            bulletSprite.flipX = false;
+            bulletSprite.flipY = normDir.x < 0f;
+        }
     }
 
     public void OnReturnToPool()

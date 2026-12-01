@@ -53,7 +53,7 @@ public class EnemyRange : MonoBehaviour, IDamageable, IPoolable
 
         baseMoveSpeed = moveSpeed > 0.1f ? moveSpeed : 2.2f;
         baseMaxHealth = maxHealth > 0.5f ? maxHealth : 4f;
-        baseDamageCaused = damageCaused > 0 ? damageCaused : 2;
+        baseDamageCaused = damageCaused > 0 ? damageCaused : 1;
         baseScore = score > 0 ? score : 15;
         baseFireRate = fireRate > 0.2f ? fireRate : 1.8f;
         baseLocalScale = transform.localScale;
@@ -144,9 +144,9 @@ public class EnemyRange : MonoBehaviour, IDamageable, IPoolable
     {
         int w = Mathf.Max(1, wave);
         float delta = w - 1;
-        float hpScale = 1f + delta * 0.28f + delta * delta * 0.02f;
-        float dmgScale = 1f + delta * 0.18f;
-        float speedScale = Mathf.Min(1.75f, 1f + delta * 0.045f);
+        float hpScale = 1f + delta * 0.26f + delta * delta * 0.018f;
+        float dmgScale = 1f + delta * 0.10f;
+        float speedScale = Mathf.Min(1.65f, 1f + delta * 0.04f);
 
         maxHealth = baseMaxHealth * hpScale;
         health = maxHealth;

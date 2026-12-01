@@ -28,7 +28,34 @@ public class EnemySpawner : MonoBehaviour
     private float currentSpawnRate;
     private float hordeTimer;
     private float recycleTimer;
+    private bool isSpawningPaused;
     private Coroutine spawnRoutine;
+
+    public bool IsSpawningPaused => isSpawningPaused;
+
+    public void SetSpawningPaused(bool paused)
+    {
+        isSpawningPaused = paused;
+        if (!paused)
+        {
+            // Small fresh pack shortly after boss dies so action resumes smoothly
+            hordeTimer = 0f;
+        }
+    }
+
+    public static int GetAliveRegularEnemyCount()
+    {
+        int count = 0;
+        for (int i = 0; i < EnemyMelee.ActiveInstances.Count; i++)
+        {
+            if (EnemyMelee.ActiveInstances[i] != null && EnemyMelee.ActiveInstances[i].IsAlive) count++;
+        }
+        for (int i = 0; i < EnemyRange.ActiveInstances.Count; i++)
+        {
+            if (EnemyRange.ActiveInstances[i] != null && EnemyRange.ActiveInstances[i].IsAlive) count++;
+        }
+        return count;
+    }
     private readonly List<GameObject> validPrefabs = new List<GameObject>();
     private Vector3 lastPlayerPos;
     private Vector2 playerTravelDir = Vector2.right;
@@ -96,20 +123,23 @@ public class EnemySpawner : MonoBehaviour
 
         if (GameFeelManager.Instance != null && GameFeelManager.Instance.IsGameplayFrozen) return;
 
-        // Periodic Horde Encirclement Surge
-        hordeTimer += Time.deltaTime;
-        if (hordeTimer >= hordeSurgeInterval)
+        // Periodic Horde Encirclement Surge (paused while preparing/fighting boss)
+        if (!isSpawningPaused)
         {
-            hordeTimer = 0f;
-            SpawnEncirclementHorde(Mathf.Min(16, 8 + currentWave * 2));
+            hordeTimer += Time.deltaTime;
+            if (hordeTimer >= hordeSurgeInterval)
+            {
+                hordeTimer = 0f;
+                SpawnEncirclementHorde(Mathf.Min(16, 8 + currentWave * 2));
+            }
         }
 
-        // Recycle far-behind stragglers ahead of the player
+        // Recycle far-behind stragglers ahead of the player (tighter pull during boss clear phase so none hide off-screen!)
         recycleTimer += Time.deltaTime;
-        if (recycleTimer >= 1.25f)
+        if (recycleTimer >= (isSpawningPaused ? 0.6f : 1.25f))
         {
             recycleTimer = 0f;
-            RecycleDistantStragglers();
+            RecycleDistantStragglers(isSpawningPaused ? 13f : stragglerRecycleDistance);
         }
     }
 
@@ -151,6 +181,7 @@ public class EnemySpawner : MonoBehaviour
             RecalculateSpawnRate();
             yield return new WaitForSeconds(currentSpawnRate);
 
+            if (isSpawningPaused) continue;
             if (GameFeelManager.Instance != null && GameFeelManager.Instance.IsGameplayFrozen) continue;
 
             int packSize = Mathf.Clamp(1 + (currentWave / 2) + (Random.value < 0.35f ? 1 : 0), 2, 6);
@@ -230,11 +261,11 @@ public class EnemySpawner : MonoBehaviour
         }
     }
 
-    private void RecycleDistantStragglers()
+    private void RecycleDistantStragglers(float maxDistance)
     {
         if (player == null) return;
-        float sqrThreshold = stragglerRecycleDistance * stragglerRecycleDistance;
-        float radius = GetDynamicSpawnRadius();
+        float sqrThreshold = maxDistance * maxDistance;
+        float radius = isSpawningPaused ? 8.5f : GetDynamicSpawnRadius();
 
         void RelocateIfFar(Transform enemyTransform)
         {

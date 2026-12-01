@@ -14,6 +14,12 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private float defaultPitchMax = 1.07f;
     [SerializeField] private float minRepeatInterval = 0.045f;
 
+    private const string MusicVolKey = "MusicVolume";
+    private const string SfxVolKey = "SFXVolume";
+
+    public float MusicVolume { get; private set; } = 0.75f;
+    public float SfxVolume { get; private set; } = 0.9f;
+
     private readonly Dictionary<string, float> lastPlayTimes = new Dictionary<string, float>();
 
     private void Awake()
@@ -22,11 +28,41 @@ public class AudioManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            LoadSavedVolumes();
         }
         else
         {
             Destroy(gameObject);
         }
+    }
+
+    private void LoadSavedVolumes()
+    {
+        MusicVolume = PlayerPrefs.GetFloat(MusicVolKey, 0.75f);
+        SfxVolume = PlayerPrefs.GetFloat(SfxVolKey, 0.9f);
+        ApplyVolumes();
+    }
+
+    public void SetMusicVolume(float value)
+    {
+        MusicVolume = Mathf.Clamp01(value);
+        PlayerPrefs.SetFloat(MusicVolKey, MusicVolume);
+        PlayerPrefs.Save();
+        ApplyVolumes();
+    }
+
+    public void SetSFXVolume(float value)
+    {
+        SfxVolume = Mathf.Clamp01(value);
+        PlayerPrefs.SetFloat(SfxVolKey, SfxVolume);
+        PlayerPrefs.Save();
+        ApplyVolumes();
+    }
+
+    private void ApplyVolumes()
+    {
+        if (musicSource != null) musicSource.volume = MusicVolume;
+        if (sfxSource != null) sfxSource.volume = SfxVolume;
     }
 
     private void Start()

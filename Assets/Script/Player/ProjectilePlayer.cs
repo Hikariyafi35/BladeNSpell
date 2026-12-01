@@ -11,7 +11,6 @@ public class ProjectilePlayer : MonoBehaviour, IPoolable
     private Rigidbody2D rb;
     private Collider2D bulletCol;
     private Animator nativeAnimator;
-    private SpriteFrameVFX frameAnimator;
     private SpriteRenderer sr;
     private Vector3 baseLocalScale;
 
@@ -39,6 +38,7 @@ public class ProjectilePlayer : MonoBehaviour, IPoolable
         if (rb != null && rb.linearVelocity.sqrMagnitude < 0.01f)
         {
             moveDir = transform.right;
+            ApplyDirectionRotation(moveDir);
             rb.linearVelocity = moveDir * bulletSpeed;
         }
     }
@@ -50,21 +50,21 @@ public class ProjectilePlayer : MonoBehaviour, IPoolable
         currentArrowTier = 1;
         hitIds.Clear();
         transform.localScale = baseLocalScale;
+        if (sr != null) sr.color = Color.white;
         EnsureIgnorePlayer();
     }
 
     public void OnReturnToPool()
     {
         if (rb != null) rb.linearVelocity = Vector2.zero;
-        if (frameAnimator != null) frameAnimator.Stop();
-        if (nativeAnimator != null) nativeAnimator.enabled = true;
         transform.localScale = baseLocalScale;
+        if (sr != null) sr.color = Color.white;
         hitIds.Clear();
     }
 
     public void Launch(Vector2 direction, float speed, float baseDamage, int pierce, Character owner, int arrowLevel = 1)
     {
-        moveDir = direction.normalized;
+        moveDir = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.right;
         bulletSpeed = speed;
         damage = baseDamage;
         remainingPierce = Mathf.Max(1, pierce);
@@ -72,64 +72,54 @@ public class ProjectilePlayer : MonoBehaviour, IPoolable
         lifeTimer = maxLifetime;
         hitIds.Clear();
 
-        ApplyArrowLevelVisual(arrowLevel);
+        ApplyDirectionRotation(moveDir);
+        ApplyArrowLevelAnimation(arrowLevel);
 
         if (rb == null) rb = GetComponent<Rigidbody2D>();
         if (rb != null)
         {
+            rb.angularVelocity = 0f;
             rb.linearVelocity = moveDir * bulletSpeed;
         }
         EnsureIgnorePlayer();
     }
 
-    private void ApplyArrowLevelVisual(int arrowLevel)
+    private void ApplyDirectionRotation(Vector2 dir)
     {
-        // Tier 1 (Lv 1): Original Blue Magic Arrow
-        // Tier 2 (Lv 2-3): Blazing Flame Arrow (Magic Arrow/1)
-        // Tier 3 (Lv 4-5): Void Phantom Arrow (Magic Arrow/3)
-        currentArrowTier = arrowLevel >= 4 ? 3 : (arrowLevel >= 2 ? 2 : 1);
+        if (dir.sqrMagnitude < 0.0001f) return;
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+    }
 
-        Sprite[] evolvedFrames = null;
-        if (SpellVisualLibrary.Instance != null)
+    private void ApplyArrowLevelAnimation(int arrowLevel)
+    {
+        // Native Magic Arrow.controller states created by user:
+        // Level 1 -> "lvl1" (default)
+        // Level 2 -> "Idle"
+        // Level 3+ -> "lvl3"
+        currentArrowTier = arrowLevel >= 3 ? 3 : (arrowLevel == 2 ? 2 : 1);
+
+        if (sr != null)
         {
-            if (currentArrowTier == 3 && SpellVisualLibrary.Instance.arrowTier3VoidFrames != null && SpellVisualLibrary.Instance.arrowTier3VoidFrames.Length > 0)
-            {
-                evolvedFrames = SpellVisualLibrary.Instance.arrowTier3VoidFrames;
-            }
-            else if (currentArrowTier == 2 && SpellVisualLibrary.Instance.arrowTier2FireFrames != null && SpellVisualLibrary.Instance.arrowTier2FireFrames.Length > 0)
-            {
-                evolvedFrames = SpellVisualLibrary.Instance.arrowTier2FireFrames;
-            }
+            sr.color = Color.white;
+            sr.flipX = false;
+            sr.flipY = false;
         }
 
-        if (evolvedFrames != null)
+        if (nativeAnimator != null && nativeAnimator.runtimeAnimatorController != null)
         {
-            if (nativeAnimator != null) nativeAnimator.enabled = false;
-            if (frameAnimator == null) frameAnimator = gameObject.AddComponent<SpriteFrameVFX>();
+            nativeAnimator.enabled = true;
+            string stateName = currentArrowTier switch
+            {
+                1 => "lvl1",
+                2 => "Idle",
+                _ => "lvl3"
+            };
+            nativeAnimator.Play(stateName, 0, 0f);
+            nativeAnimator.Update(0f);
+        }
 
-            string layer = sr != null ? sr.sortingLayerName : "Player";
-            int order = sr != null ? sr.sortingOrder : 25;
-            frameAnimator.Play(evolvedFrames, 28f, loopAnimation: true, destroyWhenDone: false, sortingLayer: layer, sortingOrder: order);
-            transform.localScale = baseLocalScale * (currentArrowTier == 3 ? 1.55f : 1.35f);
-        }
-        else
-        {
-            if (frameAnimator != null) frameAnimator.Stop();
-            if (nativeAnimator != null)
-            {
-                nativeAnimator.enabled = true;
-                nativeAnimator.Rebind();
-                nativeAnimator.Update(0f);
-            }
-            if (sr != null)
-            {
-                // Subtle tint fallback if SpriteVisualLibrary wasn't wired yet
-                sr.color = currentArrowTier == 3
-                    ? new Color(0.9f, 0.35f, 1f, 1f)
-                    : (currentArrowTier == 2 ? new Color(1f, 0.65f, 0.25f, 1f) : Color.white);
-            }
-            transform.localScale = baseLocalScale * (1f + (currentArrowTier - 1) * 0.18f);
-        }
+        transform.localScale = baseLocalScale * (1f + (currentArrowTier - 1) * 0.14f);
     }
 
     private void EnsureIgnorePlayer()
@@ -145,6 +135,12 @@ public class ProjectilePlayer : MonoBehaviour, IPoolable
 
     private void Update()
     {
+        // Always keep arrow nose aligned with velocity vector
+        if (rb != null && rb.linearVelocity.sqrMagnitude > 0.05f)
+        {
+            ApplyDirectionRotation(rb.linearVelocity);
+        }
+
         lifeTimer -= Time.deltaTime;
         if (lifeTimer <= 0f)
         {
@@ -184,7 +180,7 @@ public class ProjectilePlayer : MonoBehaviour, IPoolable
         {
             Color burstCol = currentArrowTier == 3
                 ? GameFeelManager.PaletteVoidViolet
-                : (currentArrowTier == 2 ? new Color(1f, 0.52f, 0.14f, 1f) : GameFeelManager.PaletteArcaneCyan);
+                : (currentArrowTier == 2 ? GameFeelManager.PaletteArcaneCyan : new Color(1f, 0.52f, 0.14f, 1f));
             GameFeelManager.Instance.SpawnBurst(transform.position, burstCol, 7, 1.5f, 3.8f, 0.15f, 0.26f);
         }
 
