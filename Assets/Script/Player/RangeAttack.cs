@@ -1,40 +1,54 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class RangeAttack : MonoBehaviour
 {
-    public Transform player; // drag player ke sini dari Inspector
-    public Vector3 offsetFromPlayer = Vector3.zero; // kalau mau geser sedikit posisi weapon
-
+    public Transform player;
+    public Vector3 offsetFromPlayer = Vector3.zero;
     public GameObject weaponObject;
     public GameObject bulletPrefab;
     public Transform firePoint;
-    public float bulletSpeed = 10f;
-    private bool isAiming = false;
-     public AudioClip shootSFX;  // SFX untuk tembakan
-    private AudioSource audioSource;  // AudioSource untuk memainkan SFX
+    public float bulletSpeed = 13f;
+    public AudioClip shootSFX;
 
-    void Start()
+    [SerializeField] private float manualFireCooldown = 0.25f;
+
+    private bool isAiming;
+    private float nextManualFireTime;
+    private AudioSource audioSource;
+    private Character character;
+
+    private void Start()
     {
-        // Ambil komponen AudioSource di objek yang sama
         audioSource = GetComponent<AudioSource>();
+        if (player == null)
+        {
+            var p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null) player = p.transform;
+        }
+        if (player != null)
+        {
+            character = player.GetComponent<Character>();
+        }
     }
 
-    void Update()
+    private void Update()
     {
         if (player != null)
-    {
-        transform.position = player.position + offsetFromPlayer;
-    }
+        {
+            transform.position = player.position + offsetFromPlayer;
+        }
+
+        if (GameFeelManager.Instance != null && GameFeelManager.Instance.IsGameplayFrozen) return;
+
         HandleAiming();
         HandleShooting();
-        
     }
 
-    void HandleAiming()
+    private void HandleAiming()
     {
-        if (Input.GetMouseButtonDown(1)) // Klik kanan mulai
+        if (weaponObject == null || player == null || Camera.main == null) return;
+
+        if (Input.GetMouseButtonDown(1))
         {
             isAiming = true;
             weaponObject.SetActive(true);
@@ -43,33 +57,58 @@ public class RangeAttack : MonoBehaviour
         if (Input.GetMouseButton(1) && isAiming)
         {
             Vector3 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            mousePos.z = player.position.z;
             Vector3 direction = mousePos - player.position;
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            weaponObject.transform.rotation = Quaternion.Euler(0, 0, angle);
+            weaponObject.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
             Vector3 scale = weaponObject.transform.localScale;
-            weaponObject.transform.rotation = Quaternion.Euler(0, 0, angle);
             weaponObject.transform.localScale = new Vector3(scale.x, Mathf.Abs(scale.y), scale.z);
         }
     }
 
-    void HandleShooting()
+    private void HandleShooting()
     {
         if (Input.GetMouseButtonUp(1) && isAiming)
         {
             isAiming = false;
-            weaponObject.SetActive(false);
+            if (weaponObject != null) weaponObject.SetActive(false);
 
-            // Tembakkan peluru
-            GameObject bullet = Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
-            Vector2 fireDirection = weaponObject.transform.right; // arah horizontal dari rotasi
+            if (Time.time < nextManualFireTime || bulletPrefab == null || firePoint == null) return;
+            nextManualFireTime = Time.time + manualFireCooldown;
 
-            bullet.GetComponent<Rigidbody2D>().linearVelocity = fireDirection * bulletSpeed;
-            // Mainkan SFX saat tembakan
-            if (audioSource != null && shootSFX != null)
-            {
-                audioSource.PlayOneShot(shootSFX);  // Memainkan SFX tembakan
-            }
+            Vector2 fireDirection = weaponObject != null ? (Vector2)weaponObject.transform.right : Vector2.right;
+            FirePooledArrow(firePoint.position, fireDirection, 2.5f, 1);
+        }
+    }
+
+    public void FirePooledArrow(Vector3 spawnPos, Vector2 direction, float baseDamage, int pierceCount)
+    {
+        if (bulletPrefab == null) return;
+
+        direction = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.right;
+        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        Quaternion rot = Quaternion.Euler(0f, 0f, angle);
+
+        GameObject bullet = PoolManager.EnsureInstance().Spawn(bulletPrefab, spawnPos, rot);
+        if (bullet == null) return;
+
+        if (bullet.TryGetComponent<ProjectilePlayer>(out var proj))
+        {
+            proj.Launch(direction, bulletSpeed, baseDamage, pierceCount, character);
+        }
+        else if (bullet.TryGetComponent<Rigidbody2D>(out var rb))
+        {
+            rb.linearVelocity = direction * bulletSpeed;
+        }
+
+        if (AudioManager.Instance != null && shootSFX != null)
+        {
+            AudioManager.Instance.PlayClip(shootSFX, 0.94f, 1.12f, 0.7f);
+        }
+        else if (audioSource != null && shootSFX != null)
+        {
+            audioSource.PlayOneShot(shootSFX);
         }
     }
 }

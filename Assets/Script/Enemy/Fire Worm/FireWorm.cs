@@ -1,241 +1,192 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
-using System;
 
-public class FireWorm : MonoBehaviour,IBoss
+public class FireWorm : BossBase
 {
-    public string bossName;
-    private TMP_Text bossNameText;
-    private GamaManager gameManager;  // Referensi ke GameManager
-
-    public float moveSpeed = 2f;
-    public float health, maxHealth = 10f;
-    private bool facingLeft = true;
-
-    private Transform player;
-    private Vector2 moveDirection;
-    private Rigidbody2D rb;
-
-    // Attack Areas
-    public float meleeAttackRadius = 2f;
-    public float chargeAttackRadius = 5f;
-    public float rangeAttackRadius = 8f;
-
-    // Attack Settings
-    public int damageCaused;
-    public float chargeSpeed = 10f;
-    public float chargeDelay = 1f;
+    [Header("Fire Worm Settings (Prefab Compatible)")]
+    public float meleeAttackRadius = 2.6f;
+    public float chargeAttackRadius = 7.5f;
+    public float rangeAttackRadius = 11f;
+    public int damageCaused = 3;
+    public float chargeSpeed = 12f;
+    public float chargeDelay = 0.75f;
     public GameObject projectilePrefab;
     public Transform projectileSpawnPoint;
-    public float rangeAttackCooldown = 2f; // Cooldown untuk range attack
+    public float rangeAttackCooldown = 2f;
+    public int meleeDamage = 4;
+    public float meleeAttackCooldown = 1f;
+    public new Animator animator;
 
-    private bool isCharging = false;
-    private bool canShoot = true;
     private LineRenderer lineRenderer;
 
-    public int meleeDamage = 10; // Damage untuk melee attack
-    public float meleeAttackCooldown = 1f; // Cooldown untuk melee attack
-    private bool canMeleeAttack = true;
-    public Animator animator;
-    public void InitializeBoss(TMP_Text bossNameUI)
+    protected override void Awake()
     {
-        bossNameUI.text = bossName;
-    }
-    private void Awake() {
-        gameManager = FindObjectOfType<GamaManager>();
-    }
-    private void Start()
-    {
-        rb = GetComponent<Rigidbody2D>();
-        player = GameObject.FindGameObjectWithTag("Player").transform; // Pastikan Player memiliki tag "Player"
-        health = maxHealth;
+        if (string.IsNullOrEmpty(bossName)) bossName = "Fire Worm";
+        bossThemeColor = new Color(1f, 0.42f, 0.14f, 1f);
+        phaseTwoTint = new Color(1f, 0.58f, 0.35f, 1f);
+        contactDamage = Mathf.Max(3, damageCaused);
+        if (maxHealth < 70f) maxHealth = 80f;
+        spriteFacesLeftByDefault = false;
+        base.Awake();
+        if (animator != null) base.animator = animator;
         lineRenderer = GetComponent<LineRenderer>();
-    }
-
-    private void Update()
-    {
-        if (player != null && !isCharging)
+        if (lineRenderer != null)
         {
-            MoveTowardsPlayer();
-            HandleAttacks();
+            lineRenderer.positionCount = 0;
+            lineRenderer.startColor = new Color(1f, 0.25f, 0.1f, 0.85f);
+            lineRenderer.endColor = new Color(1f, 0.6f, 0.1f, 0.2f);
         }
     }
 
-    public void MoveTowardsPlayer()
+    protected override IEnumerator BossBrainLoop()
     {
-        Vector3 direction = (player.position - transform.position).normalized;
-        moveDirection = direction;
-        rb.linearVelocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed;
-        FlipSprite();
-    }
+        yield return new WaitForSeconds(0.8f);
 
-    private void FlipSprite()
-    {
-        if (moveDirection.x < 0 && facingLeft)
+        int patternStep = 0;
+        while (!isDead)
         {
-            Flip();
-        }
-        else if (moveDirection.x > 0 && !facingLeft)
-        {
-            Flip();
-        }
-    }
-
-    private void Flip()
-    {
-        Vector3 scale = transform.localScale;
-        scale.x *= -1;
-        transform.localScale = scale;
-        facingLeft = !facingLeft;
-    }
-
-    private void HandleAttacks()
-    {
-        float distanceToPlayer = Vector2.Distance(transform.position, player.position);
-
-        if (distanceToPlayer <= meleeAttackRadius && canMeleeAttack)
-        {
-            animator.SetTrigger("MeleeAttack");  // Memicu animasi melee attack
-            StartCoroutine(MeleeAttack());
-        }
-        else if (distanceToPlayer <= chargeAttackRadius && !isCharging && distanceToPlayer > meleeAttackRadius)
-        {
-            animator.SetTrigger("ChargeAttack");  // Bisa menambahkan animasi untuk charge attack, jika ada
-            StartCoroutine(ChargeAttack());
-        }
-        else if (distanceToPlayer <= rangeAttackRadius && canShoot && distanceToPlayer > chargeAttackRadius)
-        {
-            animator.SetTrigger("RangeAttack");  // Memicu animasi range attack
-            StartCoroutine(RangeAttack());
-        }
-    }
-
-
-    private IEnumerator MeleeAttack()
-    {
-        Debug.Log("Performing Melee Attack");
-        canMeleeAttack = false;
-
-        // Damage player if within range
-        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, meleeAttackRadius);
-        foreach (Collider2D hit in hits)
-        {
-            if (hit.CompareTag("Player"))
+            FindPlayer();
+            if (player == null)
             {
-                Healthbar healthbar = hit.GetComponent<Healthbar>();
-                if (healthbar != null)
-                {
-                    healthbar.TakeDamage(meleeDamage);
-                }
+                yield return null;
+                continue;
+            }
+
+            float chaseTime = isPhaseTwo ? 1.15f : 1.75f;
+            isPerformingAction = false;
+            yield return new WaitForSeconds(chaseTime);
+            if (isDead || player == null) yield break;
+
+            float dist = Vector2.Distance(transform.position, player.position);
+            int choice = patternStep % 3;
+            patternStep++;
+
+            if (dist <= meleeAttackRadius + 0.5f && choice == 0)
+            {
+                yield return MoltenSlam();
+            }
+            else if (choice == 1)
+            {
+                yield return FlameCharge();
+            }
+            else
+            {
+                yield return FireballSpread();
+            }
+        }
+    }
+
+    private IEnumerator MoltenSlam()
+    {
+        isPerformingAction = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        SafeSetTrigger("MeleeAttack");
+
+        float radius = isPhaseTwo ? 3.4f : 2.8f;
+        yield return PerformTelegraphedSlam(transform.position, radius, 0.65f, Mathf.Max(3, meleeDamage), bossThemeColor);
+
+        if (isPhaseTwo)
+        {
+            // Erupt a ring of 6 fireballs on slam in Phase 2
+            Vector3 origin = projectileSpawnPoint != null ? projectileSpawnPoint.position : transform.position;
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = i * 60f * Mathf.Deg2Rad;
+                FireBossProjectile(projectilePrefab, origin, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 6.2f, 2, bossThemeColor);
             }
         }
 
-        // Cooldown before next melee attack
-        yield return new WaitForSeconds(meleeAttackCooldown);
-        canMeleeAttack = true;
+        yield return new WaitForSeconds(0.35f);
+        isPerformingAction = false;
     }
 
-    private IEnumerator ChargeAttack()
+    private IEnumerator FlameCharge()
     {
-        Debug.Log("Preparing Charge Attack");
-        isCharging = true;
-        rb.linearVelocity = Vector2.zero;
+        isPerformingAction = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        SafeSetTrigger("ChargeAttack");
 
-        // Draw line to player position and gradually extend
-        Vector3 chargeTarget = player.position;
-        Vector3 startPosition = transform.position;
-        lineRenderer.positionCount = 2;
-        lineRenderer.SetPosition(0, startPosition);
+        Vector3 startPos = transform.position;
+        Vector2 dir = ((Vector2)(player.position - startPos)).normalized;
+        if (dir.sqrMagnitude < 0.01f) dir = Vector2.right;
+        FaceDirection(dir.x);
 
-        float elapsedTime = 0f;
-        while (elapsedTime < chargeDelay)
+        float dashDist = isPhaseTwo ? 9.5f : 7.8f;
+        Vector3 endPos = startPos + (Vector3)(dir * dashDist);
+        float windup = isPhaseTwo ? 0.55f : 0.72f;
+
+        if (lineRenderer != null)
         {
-            elapsedTime += Time.deltaTime;
-            Vector3 intermediatePosition = Vector3.Lerp(startPosition, chargeTarget, elapsedTime / chargeDelay);
-            lineRenderer.SetPosition(1, intermediatePosition);
+            lineRenderer.positionCount = 2;
+            lineRenderer.SetPosition(0, startPos);
+            lineRenderer.SetPosition(1, endPos);
+        }
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.SpawnTelegraphCircle(endPos, 1.5f, windup, bossThemeColor);
+        }
+
+        yield return new WaitForSeconds(windup);
+        if (lineRenderer != null) lineRenderer.positionCount = 0;
+        if (isDead) yield break;
+
+        float dashSpeed = isPhaseTwo ? Mathf.Max(13f, chargeSpeed * 1.2f) : Mathf.Max(10.5f, chargeSpeed);
+        float dashDuration = dashDist / dashSpeed;
+        float elapsed = 0f;
+        float trailTick = 0f;
+
+        while (elapsed < dashDuration && !isDead)
+        {
+            elapsed += Time.deltaTime;
+            trailTick += Time.deltaTime;
+            if (rb != null) rb.linearVelocity = dir * dashSpeed;
+
+            if (trailTick >= 0.08f)
+            {
+                trailTick = 0f;
+                if (GameFeelManager.Instance != null)
+                {
+                    GameFeelManager.Instance.SpawnBurst(transform.position, bossThemeColor, 5, 0.8f, 2.5f, 0.22f, 0.3f);
+                }
+            }
+
+            DamagePlayerInRadius(transform.position, 1.35f, Mathf.Max(3, contactDamage));
             yield return null;
         }
 
-        lineRenderer.SetPosition(1, chargeTarget);
-        yield return new WaitForSeconds(chargeDelay);
-
-        lineRenderer.positionCount = 0;
-
-        Vector3 chargeDirection = (chargeTarget - transform.position).normalized;
-        rb.linearVelocity = chargeDirection * chargeSpeed;
-
-        yield return new WaitForSeconds(1f); // Charge duration
-        rb.linearVelocity = Vector2.zero;
-        isCharging = false;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        yield return new WaitForSeconds(0.45f);
+        isPerformingAction = false;
     }
 
-    private IEnumerator RangeAttack()
+    private IEnumerator FireballSpread()
     {
-        Debug.Log("Performing Range Attack");
-        canShoot = false; // Mencegah penembakan berulang
+        isPerformingAction = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        SafeSetTrigger("RangeAttack");
 
-        // Spawn projectile
-        if (projectilePrefab != null && projectileSpawnPoint != null)
+        Vector3 spawnPos = projectileSpawnPoint != null ? projectileSpawnPoint.position : transform.position;
+        Vector2 baseDir = ((Vector2)(player.position - spawnPos)).normalized;
+        FaceDirection(baseDir.x);
+
+        yield return new WaitForSeconds(0.3f);
+        if (isDead) yield break;
+
+        int count = isPhaseTwo ? 5 : 3;
+        float spread = 16f;
+        for (int i = 0; i < count; i++)
         {
-            GameObject projectile = Instantiate(projectilePrefab, projectileSpawnPoint.position, Quaternion.identity);
-            EnemyBulletGolem bulletScript = projectile.GetComponent<EnemyBulletGolem>();
-            if (bulletScript != null)
-            {
-                Vector2 shootDirection = (player.position - transform.position).normalized;
-                bulletScript.SetMoveDirection(shootDirection);
-            }
+            float offset = (i - (count - 1) * 0.5f) * spread;
+            Vector2 dir = Quaternion.Euler(0f, 0f, offset) * baseDir;
+            FireBossProjectile(projectilePrefab, spawnPos, dir, isPhaseTwo ? 7.8f : 6.5f, 2, bossThemeColor);
         }
 
-        // Tunggu cooldown sebelum bisa menembak lagi
-        yield return new WaitForSeconds(rangeAttackCooldown);
-        canShoot = true;
+        yield return new WaitForSeconds(0.45f);
+        isPerformingAction = false;
     }
 
-    public void TakeDamage(float damage)
+    protected override void OnBossCleanup()
     {
-        health -= damage;
-        animator.SetTrigger("Hurt");  // Memicu animasi saat FireWorm menerima damage
-
-        if (health <= 0)
-        {
-            Die();
-        }
-    }
-
-    public void Die()
-    {
-        Debug.Log("Enemy Died");
-        animator.SetTrigger("Die");  // Memicu animasi kematian
-
-        rb.linearVelocity = Vector2.zero;
-        moveSpeed = 0;
-        GetComponent<Collider2D>().enabled = false;
-        Destroy(gameObject, 2f);  // Hancurkan objek setelah animasi selesai
-        gameManager.OnBossDeath();
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, meleeAttackRadius);
-
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, chargeAttackRadius);
-
-        Gizmos.color = Color.blue;
-        Gizmos.DrawWireSphere(transform.position, rangeAttackRadius);
-    }
-    public float GetCurrentHealth()
-    {
-        return health;
-    }
-
-    public float GetMaxHealth()
-    {
-        return maxHealth;
+        if (lineRenderer != null) lineRenderer.positionCount = 0;
     }
 }
-

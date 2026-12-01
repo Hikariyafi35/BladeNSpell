@@ -1,56 +1,83 @@
 using UnityEngine;
 
-public class EnemyBullet : MonoBehaviour
+public class EnemyBullet : MonoBehaviour, IPoolable
 {
-    public float speed;
-    public int bulletDamage = 1; // Jumlah damage yang diberikan oleh peluru
-    Rigidbody2D bulletRB;
-    GameObject target;
+    public float speed = 6.5f;
+    public int bulletDamage = 2;
+    [SerializeField] private float lifetime = 3f;
 
-    void Start()
+    private Rigidbody2D bulletRB;
+    private float lifeTimer;
+
+    private void Awake()
     {
         bulletRB = GetComponent<Rigidbody2D>();
-        target = GameObject.FindGameObjectWithTag("Player");
-
-        // Mengatur arah peluru menuju player
-        Vector2 moveDir = (target.transform.position - transform.position).normalized * speed;
-        bulletRB.linearVelocity = new Vector2(moveDir.x, moveDir.y);
-
-        // Menghancurkan peluru setelah 2 detik jika tidak kena target
-        Destroy(this.gameObject, 2f);
     }
 
-    // Jika peluru menyentuh player
+    public void OnSpawnFromPool()
+    {
+        lifeTimer = lifetime;
+
+        GameObject target = GameObject.FindGameObjectWithTag("Player");
+        if (target != null)
+        {
+            Vector2 moveDir = ((Vector2)(target.transform.position - transform.position)).normalized;
+            if (moveDir.sqrMagnitude > 0.001f)
+            {
+                LaunchInDirection(moveDir);
+            }
+        }
+    }
+
+    public void LaunchInDirection(Vector2 dir, float customSpeed = -1f, int customDamage = -1)
+    {
+        lifeTimer = lifetime;
+        if (customDamage > 0) bulletDamage = customDamage;
+        float spd = customSpeed > 0f ? customSpeed : (speed > 0.1f ? speed : 6.5f);
+        if (bulletRB == null) bulletRB = GetComponent<Rigidbody2D>();
+
+        Vector2 normDir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right;
+        if (bulletRB != null)
+        {
+            bulletRB.linearVelocity = normDir * spd;
+        }
+    }
+
+    public void OnReturnToPool()
+    {
+        if (bulletRB != null) bulletRB.linearVelocity = Vector2.zero;
+    }
+
+    private void Update()
+    {
+        lifeTimer -= Time.deltaTime;
+        if (lifeTimer <= 0f)
+        {
+            DespawnSelf();
+        }
+    }
+
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.CompareTag("Player"))
+        if (collision == null || !collision.CompareTag("Player")) return;
+
+        if (collision.TryGetComponent<Healthbar>(out var healthbar))
         {
-            // Ambil komponen Healthbar dan Character dari Player
-            Healthbar healthbar = collision.GetComponent<Healthbar>();
-            Character character = collision.GetComponent<Character>(); // Mendapatkan komponen Character
+            healthbar.TakeDamage(Mathf.Max(1, bulletDamage));
+        }
 
-            if (healthbar != null && character != null)
-            {
-                // Mengecek apakah shield masih aktif
-                if (character.currentShield > 0)
-                {
-                    // Jika shield aktif, kurangi shield terlebih dahulu
-                    int shieldDamage = Mathf.Min(bulletDamage, character.currentShield); // Kurangi shield sebanyak mungkin
-                    character.ReduceShield(shieldDamage); // Mengurangi shield
-                    bulletDamage -= shieldDamage; // Kurangi damage yang masih tersisa setelah mengurangi shield
-                    Debug.Log("Shield absorbed damage: " + shieldDamage);
-                }
+        DespawnSelf();
+    }
 
-                // Setelah shield habis, atau jika shield habis, baru health yang berkurang
-                if (bulletDamage > 0)
-                {
-                    healthbar.TakeDamage(bulletDamage); // Mengurangi health setelah shield habis
-                    Debug.Log("Health reduced by: " + bulletDamage);
-                }
-            }
-
-            // Hancurkan peluru setelah mengenai player
-            Destroy(this.gameObject);
+    private void DespawnSelf()
+    {
+        if (PoolManager.Instance != null)
+        {
+            PoolManager.Instance.Despawn(gameObject);
+        }
+        else
+        {
+            Destroy(gameObject);
         }
     }
 }

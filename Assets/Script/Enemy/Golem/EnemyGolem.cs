@@ -1,286 +1,144 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
 
-public class EnemyGolem : MonoBehaviour,IBoss
+public class EnemyGolem : BossBase
 {
-    // =============================
-    // Boss Name Management
-    // =============================
-    public string bossName;  // Nama Boss 
-    private TMP_Text bossNameText;  // Referensi ke UI teks nama Boss
+    [Header("Golem Settings (Prefab Compatible)")]
+    public float shootingRange = 7.5f;
+    public GameObject bullet;
+    public Transform bulletParent;
+    public float fireRate = 2.6f;
+    public int bulletCount = 8;
 
-    // Inisialisasi nama boss pada UI
-    public void InitializeBoss(TMP_Text bossNameUI)
+    public float lowHealthFireRate = 1.6f;
+    public int lowHealthBulletCount = 12;
+    public float lowHealthShootingRange = 5f;
+
+    public GameObject boundaryCirclePrefab;
+    public float boundaryRadius = 9.5f;
+    public float radiusTriggerWall = 11f;
+    public int numberOfWalls = 24;
+
+    private bool isWallActive;
+    private readonly List<GameObject> boundaryWalls = new List<GameObject>();
+    private float spiralOffset;
+
+    protected override void Awake()
     {
-        bossNameUI.text = bossName;
-        //UpdateBossNameUI();
+        if (string.IsNullOrEmpty(bossName)) bossName = "Ancient Golem";
+        bossThemeColor = GameFeelManager.PaletteArcaneCyan;
+        phaseTwoTint = new Color(0.45f, 0.95f, 1f, 1f);
+        contactDamage = 4;
+        if (maxHealth < 90f) maxHealth = 100f;
+        spriteFacesLeftByDefault = true;
+        base.Awake();
     }
 
-    // Update UI nama boss di layar
-    // private void UpdateBossNameUI()
-    // {
-    //     if (bossNameText != null)
-    //     {
-    //         bossNameText.text = bossName;
-    //     }
-    // }
-
-    // =============================
-    // Movement & Combat Variables
-    // =============================
-    public float moveSpeed = 2f;  // Kecepatan gerakan Golem
-    private Transform target;  // Target pemain
-    private Rigidbody2D rb;  // Referensi ke Rigidbody2D untuk gerakan fisika
-    public float health, maxHealth = 10f;  // Kesehatan Golem
-    private bool facingLeft = true;  // Apakah Golem menghadap kiri?
-    private Animator animator;  // Animator untuk animasi Golem
-    public float shootingRange;  // Jarak tembakan untuk fase 1
-    public GameObject bullet;  // Prefab peluru yang ditembakkan
-    public Transform bulletParent;  // Tempat spawn peluru
-    public float fireRate = 4f;  // Jeda waktu tembakan (fase 1)
-    private float nextFireTime = 0f;  // Waktu tembakan berikutnya
-    public int bulletCount = 8;  // Jumlah peluru per serangan (fase 1)
-    private GamaManager gameManager;  // Referensi ke GameManager
-
-    // =============================
-    // Phase 2 Variables
-    // =============================
-    public float lowHealthFireRate = 0.5f;  // Jeda tembakan fase 2
-    public int lowHealthBulletCount = 15;  // Jumlah peluru fase 2
-    public float lowHealthShootingRange = 0.5f;  // Jarak tembak fase 2
-    private bool isPhaseTwo = false;  // Menandakan apakah Golem sudah masuk fase 2
-    private SpriteRenderer spriteRenderer;  // Referensi ke SpriteRenderer untuk mengubah warna
-
-    // =============================
-    // Boundary Circle Variables
-    // =============================
-    public GameObject boundaryCirclePrefab;  // Prefab untuk lingkaran batas
-    public float boundaryRadius = 5f;  // Radius lingkaran batas
-    public float radiusTriggerWall = 8f;  // Radius trigger untuk spawn dinding
-    private bool isWallActive = false;  // Menandakan apakah dinding sudah aktif
-    public int numberOfWalls = 20;  // Jumlah dinding yang akan dibuat
-    private List<GameObject> boundaryWalls = new List<GameObject>();  // List untuk menyimpan dinding
-
-    // =============================
-    // Initialization
-    // =============================
-    private void Awake()
+    protected override IEnumerator BossBrainLoop()
     {
-        // Mendapatkan referensi ke komponen yang dibutuhkan
-        animator = GetComponent<Animator>();
-        rb = GetComponent<Rigidbody2D>();
-        spriteRenderer = GetComponent<SpriteRenderer>();
-        gameManager = FindObjectOfType<GamaManager>();  // Mencari GameManager di scene
-    }
+        yield return new WaitForSeconds(0.8f);
 
-    void Start()
-    {
-        // Menemukan target (pemain)
-        target = GameObject.FindGameObjectWithTag("Player").transform;
-        health = maxHealth;  // Set HP Golem
-
-        // Menemukan UI untuk nama Boss dan memperbarui tampilan
-        bossNameText = GameObject.Find("BossNameText").GetComponent<TMP_Text>();
-        //UpdateBossNameUI();
-    }
-
-    // =============================
-    // Update Loop
-    // =============================
-    void Update()
-    {
-        // Jika ada target (pemain)
-        if (target)
+        int step = 0;
+        while (!isDead)
         {
-            float distanceFromPlayer = Vector2.Distance(target.position, transform.position);
-
-            // Fase 2: Golem mengejar pemain dan terus menembak
-            if (isPhaseTwo)
+            FindPlayer();
+            if (player == null)
             {
-                ChasePlayer();
-                ShootRadialAttack();
+                yield return null;
+                continue;
+            }
+
+            if (!isWallActive && boundaryCirclePrefab != null &&
+                Vector2.Distance(transform.position, player.position) <= Mathf.Max(radiusTriggerWall, 9f))
+            {
+                SpawnBoundaryCircle();
+            }
+
+            isPerformingAction = false;
+            yield return new WaitForSeconds(isPhaseTwo ? 1.2f : 1.9f);
+            if (isDead || player == null) yield break;
+
+            if (step % 3 == 2)
+            {
+                yield return SeismicStomp();
             }
             else
             {
-                // Fase 1: Jika pemain terlalu jauh, Golem mengejar
-                if (distanceFromPlayer > shootingRange)
-                {
-                    ChasePlayer();
-                }
-                // Jika pemain dalam jarak tembak, Golem berhenti dan menembak
-                else
-                {
-                    rb.linearVelocity = Vector2.zero;
-                    ShootRadialAttack();
-                }
+                yield return RadialSpiralBarrage();
             }
+            step++;
+        }
+    }
 
-            // Mengubah arah sprite agar menghadap pemain
-            FlipSprite();
+    private IEnumerator RadialSpiralBarrage()
+    {
+        isPerformingAction = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
 
-            // Jika pemain dalam radius untuk memunculkan tembok
-            if (distanceFromPlayer <= radiusTriggerWall && !isWallActive)
+        int waves = isPhaseTwo ? 2 : 1;
+        int count = isPhaseTwo ? Mathf.Clamp(lowHealthBulletCount, 10, 14) : Mathf.Clamp(bulletCount, 8, 10);
+        Vector3 origin = bulletParent != null ? bulletParent.position : transform.position;
+
+        for (int w = 0; w < waves; w++)
+        {
+            if (isDead) yield break;
+            float angleStep = 360f / count;
+            for (int i = 0; i < count; i++)
             {
-                isWallActive = true;
-                SpawnBoundaryCircle();
+                float angle = (spiralOffset + i * angleStep) * Mathf.Deg2Rad;
+                Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                FireBossProjectile(bullet, origin, dir, isPhaseTwo ? 5.8f : 4.8f, 2, bossThemeColor);
             }
-        }
 
-        // Masuk ke fase 2 jika HP Golem kurang dari setengah
-        if (health <= maxHealth / 2 && !isPhaseTwo)
-        {
-            EnterPhaseTwo();
-        }
-    }
-
-    // =============================
-    // Movement and Combat
-    // =============================
-    void ChasePlayer()
-    {
-        Vector3 direction = (target.position - transform.position).normalized;
-        rb.linearVelocity = new Vector2(direction.x, direction.y) * moveSpeed;
-    }
-
-    // =============================
-    // Radial Attack
-    // =============================
-    void ShootRadialAttack()
-    {
-        if (Time.time > nextFireTime)
-        {
-            float angleStep = 360f / bulletCount;
-            float angle = 0f;
-
-            // Tembakkan peluru secara radial
-            for (int i = 0; i < bulletCount; i++)
+            spiralOffset = (spiralOffset + angleStep * 0.5f) % 360f;
+            if (GameFeelManager.Instance != null)
             {
-                float bulDirX = bulletParent.position.x + Mathf.Sin((angle * Mathf.PI) / 180f);
-                float bulDirY = bulletParent.position.y + Mathf.Cos((angle * Mathf.PI) / 180f);
-
-                Vector3 bulletMoveVector = new Vector3(bulDirX, bulDirY, 0f);
-                Vector2 bulletDir = (bulletMoveVector - bulletParent.position).normalized;
-
-                // Membuat dan menembakkan peluru
-                GameObject newBullet = Instantiate(bullet, bulletParent.position, Quaternion.identity);
-                newBullet.GetComponent<EnemyBulletGolem>().SetMoveDirection(bulletDir);
-
-                angle += angleStep;
+                GameFeelManager.Instance.SpawnShockwaveRing(origin, bossThemeColor, 0.3f, 2.5f, 0.25f);
             }
+            yield return new WaitForSeconds(0.55f);
+        }
 
-            nextFireTime = Time.time + fireRate;
+        isPerformingAction = false;
+    }
+
+    private IEnumerator SeismicStomp()
+    {
+        isPerformingAction = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+
+        float radius = isPhaseTwo ? 4.0f : 3.2f;
+        yield return PerformTelegraphedSlam(transform.position, radius, 0.85f, 4, bossThemeColor);
+
+        yield return new WaitForSeconds(0.35f);
+        isPerformingAction = false;
+    }
+
+    private void SpawnBoundaryCircle()
+    {
+        if (isWallActive || boundaryCirclePrefab == null) return;
+        isWallActive = true;
+
+        float safeRadius = Mathf.Max(boundaryRadius, 9.5f);
+        int wallCount = Mathf.Max(20, numberOfWalls);
+        float angleStep = 360f / wallCount;
+
+        for (int i = 0; i < wallCount; i++)
+        {
+            float rad = i * angleStep * Mathf.Deg2Rad;
+            Vector3 wallPos = transform.position + new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0f) * safeRadius;
+            GameObject wall = Instantiate(boundaryCirclePrefab, wallPos, Quaternion.identity);
+            boundaryWalls.Add(wall);
         }
     }
 
-    // =============================
-    // Phase Transitions
-    // =============================
-    void EnterPhaseTwo()
+    protected override void OnBossCleanup()
     {
-        // Mengubah atribut untuk fase 2
-        fireRate = lowHealthFireRate;
-        bulletCount = lowHealthBulletCount;
-        shootingRange = lowHealthShootingRange;
-        isPhaseTwo = true;
-        spriteRenderer.color = new Color(0f, 0.925f, 0.910f);  // Mengubah warna Golem
-        Debug.Log("Golem entered Phase 2: Faster attack, more bullets, shorter range, and continuous chasing");
-    }
-
-    // =============================
-    // Sprite Flipping
-    // =============================
-    void FlipSprite()
-    {
-        if (target.position.x > transform.position.x && facingLeft)
+        for (int i = 0; i < boundaryWalls.Count; i++)
         {
-            Flip();
-        }
-        else if (target.position.x < transform.position.x && !facingLeft)
-        {
-            Flip();
-        }
-    }
-
-    void Flip()
-    {
-        Vector3 scale = transform.localScale;
-        scale.x *= -1;  // Membalikkan skala untuk flip
-        transform.localScale = scale;
-        facingLeft = !facingLeft;
-    }
-
-    // =============================
-    // Damage and Death
-    // =============================
-    public void TakeDamage(float damage)
-    {
-        health -= damage;
-        animator.SetTrigger("Hurt");
-
-        if (health <= 0)
-        {
-            Die();
-        }
-    }
-
-    public void Die()
-    {
-        animator.SetTrigger("Death");
-        rb.linearVelocity = Vector2.zero;
-        moveSpeed = 0;
-        GetComponent<Collider2D>().enabled = false;
-
-        StartCoroutine(DestroyAfterAnimation());
-        DestroyBoundaryWalls();
-    }
-
-    // =============================
-    // Boundary Circle and Wall Spawn
-    // =============================
-    void SpawnBoundaryCircle()
-    {
-        float angleStep = 360f / numberOfWalls;
-        float angle = 0f;
-
-        for (int i = 0; i < numberOfWalls; i++)
-        {
-            float wallPosX = transform.position.x + Mathf.Sin((angle * Mathf.PI) / 180f) * boundaryRadius;
-            float wallPosY = transform.position.y + Mathf.Cos((angle * Mathf.PI) / 180f) * boundaryRadius;
-
-            Vector3 wallPosition = new Vector3(wallPosX, wallPosY, 0f);
-            GameObject newWall = Instantiate(boundaryCirclePrefab, wallPosition, Quaternion.identity);
-            boundaryWalls.Add(newWall);
-
-            angle += angleStep;
-        }
-    }
-
-    void DestroyBoundaryWalls()
-    {
-        foreach (GameObject wall in boundaryWalls)
-        {
-            Destroy(wall);
+            if (boundaryWalls[i] != null) Destroy(boundaryWalls[i]);
         }
         boundaryWalls.Clear();
-    }
-    IEnumerator DestroyAfterAnimation() {
-        yield return new WaitForSeconds(animator.GetCurrentAnimatorStateInfo(0).length);
-        GetComponent<LootBag>().InstantiateLoot(transform.position);
-        Destroy(gameObject);
-
-        // Aktifkan kembali exp bar dan matikan health bar saat golem mati
-        gameManager.OnBossDeath();
-    }
-    public float GetCurrentHealth()
-    {
-        return health;
-    }
-
-    public float GetMaxHealth()
-    {
-        return maxHealth;
+        isWallActive = false;
     }
 }

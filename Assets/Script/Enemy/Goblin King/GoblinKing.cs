@@ -1,333 +1,180 @@
 using System.Collections;
-using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 
-
-public class GoblinKing : MonoBehaviour,IBoss
+public class GoblinKing : BossBase
 {
-    // Variabel yang sudah ada di script kamu
-    public int damageCaused;
-    public string bossName;
-    private TMP_Text bossNameText;
-    private GamaManager gameManager;
-
-    public float moveSpeed = 2f;
-    public float health, maxHealth = 20f;
-
-    private bool facingLeft = true;
-    private Transform player;
-    private Vector2 moveDirection;
-    private Rigidbody2D rb;
-
-    // Variabel tambahan untuk heal dan berhenti serang
-    public float healAmount = 2f;  // Jumlah heal setiap 5 detik
-    private float stopAttackDuration = 5f;  // Durasi Goblin King berhenti
-    private float lastStopAttackTime = 0f;  // Waktu terakhir Goblin King berhenti
-    private bool isHealing = false;  // Status apakah Goblin King sedang melakukan healing
-
-    // Variabel lainnya (tidak berubah)
+    [Header("Goblin King Settings (Prefab Compatible)")]
+    public int damageCaused = 3;
+    public float healAmount = 10f;
     public GameObject projectilePrefab;
     public Transform shootPoint;
-    public float shootDelay = 0.5f;
-    public float attackRadius = 5f;
-    private bool isPlayerInRange = false;
-    public float meleeRadius = 2f;
+    public float shootDelay = 0.25f;
+    public float attackRadius = 7f;
+    public float meleeRadius = 2.6f;
     public float meleeDelay = 1f;
-    private float lastMeleeTime = 0f;
-    public float teleportDelay = 2f;
-    private float lastTeleportTime = 0f;
-    private float lastShootTime = 0f;
+    public float teleportDelay = 4f;
     public Collider2D meleeHitbox;
-    public Animator animator;
+    public new Animator animator;
 
-    // Inisialisasi dan Awake tetap tidak berubah
-        public void InitializeBoss(TMP_Text bossNameUI)
+    private float nextHealAllowedTime;
+
+    protected override void Awake()
     {
-        bossNameUI.text = bossName;  // Set nama boss di UI
+        if (string.IsNullOrEmpty(bossName)) bossName = "Goblin King";
+        bossThemeColor = GameFeelManager.PaletteEmberGold;
+        phaseTwoTint = new Color(1f, 0.72f, 0.35f, 1f);
+        contactDamage = Mathf.Max(3, damageCaused);
+        if (maxHealth < 75f) maxHealth = 85f;
+        spriteFacesLeftByDefault = false;
+        base.Awake();
+        if (animator != null) base.animator = animator;
     }
-    private void Awake()
-    {
-        gameManager = FindObjectOfType<GamaManager>();
-    }
 
-    private void Start()
+    protected override IEnumerator BossBrainLoop()
     {
-        rb = GetComponent<Rigidbody2D>();
-        player = GameObject.FindGameObjectWithTag("Player").transform;
-        health = maxHealth;
+        yield return new WaitForSeconds(0.75f);
+        nextHealAllowedTime = Time.time + 10f;
 
-        if (shootPoint == null)
+        int step = 0;
+        while (!isDead)
         {
-            Debug.LogError("Shoot Point not assigned!");
-        }
-    }
-
-    private void Update()
-    {
-        if (player != null)
-        {
-            // Panggil HandleAttacks untuk menangani semua jenis serangan
-            HandleAttacks();
-        }
-    }
-
-    // Fungsi untuk menangani serangan berdasarkan jarak ke pemain
-    private void HandleAttacks()
-    {
-        float distanceToPlayer = Vector2.Distance(transform.position, player.position);
-
-        // Cek apakah Goblin King harus berhenti serang dan heal
-        if (Time.time > lastStopAttackTime + stopAttackDuration)
-        {
-            // Cek jika health Goblin King berkurang dan belum penuh
-            if (health < maxHealth)
+            FindPlayer();
+            if (player == null)
             {
-                StartHealing();
+                yield return null;
+                continue;
+            }
+
+            isPerformingAction = false;
+            yield return new WaitForSeconds(isPhaseTwo ? 1.15f : 1.7f);
+            if (isDead || player == null) yield break;
+
+            // Occasional interruptible-window Battle Heal below 70% HP
+            if (Time.time >= nextHealAllowedTime && health < maxHealth * 0.7f)
+            {
+                nextHealAllowedTime = Time.time + 15f;
+                yield return BattleHealChannel();
+                continue;
+            }
+
+            float dist = Vector2.Distance(transform.position, player.position);
+            int pattern = step % 3;
+            step++;
+
+            if (dist > attackRadius || pattern == 2)
+            {
+                yield return BlinkFlankStrike();
+            }
+            else if (dist <= meleeRadius + 0.6f || pattern == 0)
+            {
+                yield return RoyalCleave();
             }
             else
             {
-                // Jika health penuh, lanjutkan aksi normal
-                if (distanceToPlayer <= meleeRadius && Time.time > lastMeleeTime + meleeDelay)
-                {
-                    animator.SetTrigger("MeleeAttack");
-                    CheckMeleeAttack();
-                }
-                else if (distanceToPlayer <= attackRadius && distanceToPlayer > meleeRadius && Time.time > lastShootTime + shootDelay)
-                {
-                    animator.SetTrigger("RangeAttack");
-                    CheckPlayerInRange();
-                }
-                else if (distanceToPlayer > attackRadius && Time.time > lastTeleportTime + teleportDelay)
-                {
-                    CheckPlayerOutOfRangeForTeleport();
-                }
+                yield return FanVolley();
             }
         }
     }
 
-    // Fungsi untuk memulai healing dan berhenti menyerang
-    private void StartHealing()
+    private IEnumerator RoyalCleave()
     {
-        isHealing = true;
-        lastStopAttackTime = Time.time;  // Reset timer
+        isPerformingAction = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        Vector2 toPlayer = ((Vector2)(player.position - transform.position)).normalized;
+        FaceDirection(toPlayer.x);
 
-        // Memicu animasi healing
-        animator.SetTrigger("Heal");  // Pastikan trigger "Heal" ada di Animator
+        SafeSetTrigger("MeleeAttack");
+        Vector3 strikeCenter = transform.position + (Vector3)(toPlayer * 1.1f);
+        yield return PerformTelegraphedSlam(strikeCenter, Mathf.Max(2.2f, meleeRadius), 0.55f, 3, bossThemeColor);
 
-        // Hentikan pergerakan Goblin King selama healing
-        rb.linearVelocity = Vector2.zero; // Hentikan pergerakan dengan mengatur velocity ke zero
-
-        // Heal Goblin King
-        health += healAmount;  // Heal boss
-        if (health > maxHealth) health = maxHealth;  // Pastikan health tidak melebihi maxHealth
-
-        // Tampilkan efek healing atau animasi jika ada (optional)
-        Debug.Log("Goblin King is healing!");
-
-        // Setelah 1 detik healing selesai dan Goblin King akan kembali menyerang
-        Invoke("StopHealing", 1f);  // Goblin King berhenti healing setelah 1 detik
+        yield return new WaitForSeconds(0.3f);
+        isPerformingAction = false;
     }
 
-    // Fungsi untuk mengakhiri healing dan melanjutkan aksi normal
-    private void StopHealing()
+    private IEnumerator FanVolley()
     {
-        isHealing = false;
-        lastStopAttackTime = Time.time;  // Reset timer untuk healing berikutnya
+        isPerformingAction = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        SafeSetTrigger("RangeAttack");
 
-        // Kembalikan pergerakan Goblin King setelah healing selesai
-        MoveTowardsPlayer();  // Lanjutkan pergerakan menuju pemain setelah selesai healing
+        Vector3 origin = shootPoint != null ? shootPoint.position : transform.position;
+        Vector2 baseDir = ((Vector2)(player.position - origin)).normalized;
+        FaceDirection(baseDir.x);
 
-        Debug.Log("Goblin King stops healing and is ready to attack!");
-    }
+        yield return new WaitForSeconds(0.32f);
+        if (isDead) yield break;
 
-    // Fungsi-fungsi lainnya tetap seperti sebelumnya...
-
-    private void CheckPlayerInRange()
-    {
-        float distanceToPlayer = Vector2.Distance(player.position, transform.position);
-        isPlayerInRange = distanceToPlayer <= attackRadius; //range attack selector
-
-        // Pastikan animasi range attack dipicu jika player berada di luar melee radius dan tidak sedang healing
-        if (isPlayerInRange && distanceToPlayer > meleeRadius && Time.time > lastShootTime + shootDelay && !isHealing)
+        int bolts = isPhaseTwo ? 5 : 3;
+        float spread = 14f;
+        for (int i = 0; i < bolts; i++)
         {
-            // Memicu animasi range attack sebelum meluncurkan proyektil
-            animator.SetTrigger("RangeAttack");
-
-            // Lakukan range attack
-            RangeAttack();
-        }
-    }
-
-    private void CheckPlayerOutOfRangeForTeleport()
-    {
-        float distanceToPlayer = Vector2.Distance(player.position, transform.position);
-
-        if (distanceToPlayer > attackRadius && Time.time > lastTeleportTime + teleportDelay)
-        {
-            // Pastikan teleport dipicu hanya setelah delay teleport selesai
-            lastTeleportTime = Time.time;  // Reset timer teleport
-            TeleportToPlayer();
-        }
-    }
-
-    public void RangeAttack()
-    {
-        lastShootTime = Time.time;
-        StartCoroutine(ShootProjectiles());
-    }
-
-    private IEnumerator ShootProjectiles()
-    {
-        for (int i = 0; i < 3; i++)
-        {
-            GameObject projectile = Instantiate(projectilePrefab, shootPoint.position, Quaternion.identity);
-            Vector2 direction = (player.position - shootPoint.position).normalized;
-            projectile.GetComponent<Rigidbody2D>().linearVelocity = direction * 5f;
-
-            yield return new WaitForSeconds(shootDelay);
+            float offset = (i - (bolts - 1) * 0.5f) * spread;
+            Vector2 dir = Quaternion.Euler(0f, 0f, offset) * baseDir;
+            FireBossProjectile(projectilePrefab, origin, dir, isPhaseTwo ? 7.8f : 6.5f, 2, bossThemeColor);
         }
 
-        yield return new WaitForSeconds(shootDelay);
+        yield return new WaitForSeconds(0.4f);
+        isPerformingAction = false;
     }
 
-    private void CheckMeleeAttack()
+    private IEnumerator BlinkFlankStrike()
     {
-        if (Time.time > lastMeleeTime + meleeDelay)
+        isPerformingAction = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        SafeSetTrigger("Jump");
+
+        // Pick a FAIR flanking position offset from the player (never directly on top of them!)
+        Vector2 flankOffset = Random.insideUnitCircle.normalized * 2.8f;
+        if (flankOffset.sqrMagnitude < 0.1f) flankOffset = new Vector2(2.8f, 0f);
+        Vector3 landingPos = player.position + (Vector3)flankOffset;
+
+        if (GameFeelManager.Instance != null)
         {
-            // Melee attack menggunakan meleeHitbox
-            if (meleeHitbox.IsTouching(player.GetComponent<Collider2D>()) && !isHealing)
+            GameFeelManager.Instance.SpawnTelegraphCircle(landingPos, 2.0f, 0.7f, bossThemeColor);
+            GameFeelManager.Instance.SpawnBurst(transform.position, bossThemeColor, 10, 1f, 3f, 0.2f, 0.35f);
+        }
+
+        yield return new WaitForSeconds(0.7f);
+        if (isDead) yield break;
+
+        transform.position = landingPos;
+        SafeSetTrigger("Fall");
+        DamagePlayerInRadius(landingPos, 2.0f, 3);
+
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.SpawnShockwaveRing(landingPos, bossThemeColor, 0.3f, 4.2f, 0.3f);
+            GameFeelManager.Instance.Shake(0.3f, 0.18f);
+        }
+
+        yield return new WaitForSeconds(0.45f);
+        SafeSetTrigger("Idle");
+        isPerformingAction = false;
+    }
+
+    private IEnumerator BattleHealChannel()
+    {
+        isPerformingAction = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        SafeSetTrigger("Heal");
+
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.SpawnShockwaveRing(transform.position, GameFeelManager.PaletteEmerald, 0.3f, 3.2f, 0.5f);
+            GameFeelManager.Instance.SpawnBurst(transform.position, GameFeelManager.PaletteEmerald, 16, 1.5f, 3.8f, 0.2f, 0.55f);
+        }
+
+        yield return new WaitForSeconds(1.2f);
+        if (!isDead)
+        {
+            float heal = Mathf.Max(healAmount, maxHealth * 0.10f);
+            health = Mathf.Min(maxHealth, health + heal);
+            if (GameFeelManager.Instance != null)
             {
-                // Memicu animasi melee attack
-                animator.SetTrigger("MeleeAttack");
-
-                // Menyerang pemain jika terdeteksi dalam hitbox
-                MeleeAttack();
+                GameFeelManager.Instance.SpawnHealNumber(transform.position, Mathf.RoundToInt(heal));
             }
         }
-    }
 
-    private void MeleeAttack()
-    {
-        lastMeleeTime = Time.time;
-        
-        // Menyiapkan array untuk menampung hasil overlap collider
-        Collider2D[] hitEnemies = new Collider2D[10]; // Tentukan ukuran array hasil (misalnya 10)
-        
-        // Menggunakan OverlapCollider untuk mendapatkan colliders yang bertabrakan dengan meleeHitbox
-        int numColliders = Physics2D.OverlapCollider(meleeHitbox, new ContactFilter2D().NoFilter(), hitEnemies);
-
-        for (int i = 0; i < numColliders; i++)
-        {
-            Collider2D enemy = hitEnemies[i];
-            if (enemy.CompareTag("Player"))
-            {
-                // Menyerang pemain jika terdeteksi dalam hitbox
-                enemy.GetComponent<Healthbar>().TakeDamage(3);
-            }
-        }
-    }
-
-    private void TeleportToPlayer()
-    {
-        // Mengatur waktu terakhir teleportasi
-        lastTeleportTime = Time.time;
-
-        // Pastikan animasi jump dipicu sebelum teleportasi
-        animator.SetTrigger("Jump");
-        StartCoroutine(TeleportCoroutine());
-    }
-
-    private IEnumerator TeleportCoroutine()
-    {
-        // Mulai animasi lompat (jump)
-        yield return new WaitForSeconds(0.5f);  // Tunggu animasi jump selesai
-
-        // Teleport ke lokasi pemain
-        transform.position = player.position;
-
-        // Setelah teleport, animasi jatuh (fall)
-        animator.SetTrigger("Fall");
-
-        // Tunggu animasi jatuh selesai (misalnya 0.5 detik)
-        yield return new WaitForSeconds(0.5f);
-
-        // Setelah mendarat, Goblin King siap menyerang lagi
-        animator.SetTrigger("Idle");  // Kembali ke animasi idle atau serangan lainnya
-    }
-
-    public void MoveTowardsPlayer()
-    {
-        Vector3 direction = (player.position - transform.position).normalized;
-        moveDirection = direction;
-        rb.linearVelocity = new Vector2(moveDirection.x, moveDirection.y) * moveSpeed;
-        FlipSprite();
-    }
-
-    private void FlipSprite()
-    {
-        if (moveDirection.x > 0 && !facingLeft)
-        {
-            Flip();
-        }
-        else if (moveDirection.x < 0 && facingLeft)
-        {
-            Flip();
-        }
-    }
-
-    private void Flip()
-    {
-        Vector3 scale = transform.localScale;
-        scale.x *= -1;
-        transform.localScale = scale;
-        facingLeft = !facingLeft;
-    }
-
-    public void TakeDamage(float damage)
-    {
-        health -= damage;
-        if (health <= 0)
-        {
-            Die();
-        }
-    }
-
-    public void Die()
-    {
-        // Memicu animasi kematian
-        animator.SetTrigger("Die");  // Pastikan trigger "Die" ada di Animator
-
-        // Menonaktifkan pergerakan dan menunggu animasi selesai
-        rb.linearVelocity = Vector2.zero;  // Menghentikan pergerakan saat kematian
-        moveSpeed = 0;  // Memastikan Goblin King tidak bergerak
-
-        // Menonaktifkan collider agar Goblin King tidak berinteraksi dengan dunia setelah mati
-        GetComponent<Collider2D>().enabled = false;
-
-        // Menghancurkan GameObject setelah animasi kematian selesai (misalnya setelah 2 detik)
-        Destroy(gameObject, 2f);  // Hancurkan setelah 2 detik atau sesuaikan dengan durasi animasi
-
-        // Memanggil fungsi untuk menangani kematian Boss
-        gameManager.OnBossDeath();  // Menandakan bahwa Boss telah mati
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, attackRadius);
-
-        Gizmos.color = Color.green;
-        Gizmos.DrawWireSphere(transform.position, meleeRadius);
-    }
-
-    public float GetCurrentHealth()
-    {
-        return health;
-    }
-
-    public float GetMaxHealth()
-    {
-        return maxHealth;
+        isPerformingAction = false;
     }
 }

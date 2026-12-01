@@ -1,43 +1,67 @@
 using UnityEngine;
 
-public class EnemyBulletGolem : MonoBehaviour
+public class EnemyBulletGolem : MonoBehaviour, IPoolable
 {
-    public float bulletSpeed = 5f;  // Kecepatan peluru
-    public int bulletDamage = 1;
-    private Vector2 moveDirection;  // Arah gerakan peluru
+    public float bulletSpeed = 5.5f;
+    public int bulletDamage = 2;
+    [SerializeField] private float lifetime = 4.5f;
 
-    private void Start()
+    private Vector2 moveDirection = Vector2.right;
+    private float lifeTimer;
+
+    private void OnEnable()
     {
-        // Menghancurkan peluru setelah 5 detik agar tidak terus ada di game world
-        Destroy(gameObject, 5f);
+        lifeTimer = lifetime;
+    }
+
+    public void OnSpawnFromPool()
+    {
+        lifeTimer = lifetime;
+    }
+
+    public void OnReturnToPool()
+    {
+        moveDirection = Vector2.zero;
     }
 
     public void SetMoveDirection(Vector2 direction)
     {
-        moveDirection = direction.normalized;  // Menormalisasi arah gerakan peluru
+        moveDirection = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.right;
+        float angle = Mathf.Atan2(moveDirection.y, moveDirection.x) * Mathf.Rad2Deg;
+        transform.rotation = Quaternion.Euler(0f, 0f, angle);
     }
 
     private void Update()
     {
-        // Gerakkan peluru ke arah yang ditentukan
-        transform.Translate(moveDirection * bulletSpeed * Time.deltaTime);
+        transform.position += (Vector3)(moveDirection * (bulletSpeed * Time.deltaTime));
+        lifeTimer -= Time.deltaTime;
+        if (lifeTimer <= 0f)
+        {
+            DespawnSelf();
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.CompareTag("Player"))
+        if (collision == null || !collision.CompareTag("Player")) return;
+
+        if (collision.TryGetComponent<Healthbar>(out var healthbar))
         {
-            // Ambil komponen Healthbar dari Player
-            Healthbar healthbar = collision.GetComponent<Healthbar>();
+            healthbar.TakeDamage(Mathf.Max(1, bulletDamage));
+        }
 
-            if (healthbar != null)
-            {
-                // Player menerima damage melalui Healthbar.cs
-                healthbar.TakeDamage(bulletDamage);
-            }
+        DespawnSelf();
+    }
 
-            // Hancurkan peluru setelah mengenai player
-            Destroy(this.gameObject);
+    private void DespawnSelf()
+    {
+        if (PoolManager.Instance != null)
+        {
+            PoolManager.Instance.Despawn(gameObject);
+        }
+        else
+        {
+            Destroy(gameObject);
         }
     }
 }

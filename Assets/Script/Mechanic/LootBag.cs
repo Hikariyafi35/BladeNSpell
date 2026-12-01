@@ -7,33 +7,89 @@ public class LootBag : MonoBehaviour
     public GameObject droppedItemPrefab;
     public List<Loot> lootList = new List<Loot>();
 
-    Loot GetdroppedItem(){
-        int randomNumber = Random.Range(1, 101);
-        List<Loot> possibleItems = new List<Loot>();
-        foreach(Loot item in lootList){
-            if(randomNumber <= item.dropChance){
-                possibleItems.Add(item);
+    private Loot PickExpLoot()
+    {
+        if (lootList == null || lootList.Count == 0) return null;
+
+        // Collect all EXP-bearing gems and roll weighted by dropChance
+        List<Loot> expGems = new List<Loot>();
+        List<Loot> rolled = new List<Loot>();
+        int roll = Random.Range(1, 101);
+
+        for (int i = 0; i < lootList.Count; i++)
+        {
+            Loot item = lootList[i];
+            if (item == null || item.expAmount <= 0) continue;
+            expGems.Add(item);
+            if (roll <= item.dropChance)
+            {
+                rolled.Add(item);
             }
         }
-        if(possibleItems.Count > 0){
-            Loot droppedItem = possibleItems[Random.Range(0, possibleItems.Count)];
-            return droppedItem;
+
+        if (rolled.Count > 0)
+        {
+            // Prefer rarer high-value gem if rolled
+            rolled.Sort((a, b) => b.expAmount.CompareTo(a.expAmount));
+            return Random.value < 0.65f ? rolled[0] : rolled[Random.Range(0, rolled.Count)];
         }
-        Debug.Log("no item drop");
+
+        return expGems.Count > 0 ? expGems[Random.Range(0, expGems.Count)] : null;
+    }
+
+    private Loot PickHealthLoot()
+    {
+        if (lootList == null) return null;
+        for (int i = 0; i < lootList.Count; i++)
+        {
+            if (lootList[i] != null && lootList[i].healthAmount > 0)
+            {
+                return lootList[i];
+            }
+        }
         return null;
     }
-    public void InstantiateLoot(Vector3 spawnPosition){
-        Loot droppedItem = GetdroppedItem();
-        if(droppedItem != null){
-            GameObject lootGameObject = Instantiate(droppedItemPrefab,spawnPosition,Quaternion.identity);
-            lootGameObject.GetComponent<SpriteRenderer>().sprite = droppedItem.lootSprite;
 
-            // Vector2 dropDirection = new Vector2(Random.Range(-1f,1f),Random.Range(-1f,1f));
-            // lootGameObject.GetComponent<Rigidbody2D>().AddForce(dropDirection*dropForce, ForceMode2D.Impulse);
-            CollectGems collectGems = lootGameObject.GetComponent<CollectGems>();
-            if(collectGems != null){
-                collectGems.gemLoot = droppedItem;
+    public void InstantiateLoot(Vector3 spawnPosition, int dropCount = 1)
+    {
+        if (droppedItemPrefab == null) return;
+
+        // 1. Always drop guaranteed EXP gem(s) so EXP flow never stalls behind HP potions!
+        for (int i = 0; i < dropCount; i++)
+        {
+            Loot expItem = PickExpLoot();
+            if (expItem != null)
+            {
+                Vector3 offset = dropCount > 1 ? (Vector3)(Random.insideUnitCircle * 0.7f) : Vector3.zero;
+                SpawnLootObject(expItem, spawnPosition + offset);
             }
+        }
+
+        // 2. Separate bonus chance (12%, or guaranteed on boss burst) to also drop a Health Potion
+        if (dropCount > 1 || Random.value < 0.12f)
+        {
+            Loot healItem = PickHealthLoot();
+            if (healItem != null)
+            {
+                Vector3 offset = (Vector3)(Random.insideUnitCircle * 0.55f);
+                SpawnLootObject(healItem, spawnPosition + offset);
+            }
+        }
+    }
+
+    private void SpawnLootObject(Loot item, Vector3 pos)
+    {
+        GameObject lootGameObject = PoolManager.EnsureInstance().Spawn(droppedItemPrefab, pos, Quaternion.identity);
+        if (lootGameObject == null) return;
+
+        if (lootGameObject.TryGetComponent<SpriteRenderer>(out var sr))
+        {
+            sr.sprite = item.lootSprite;
+        }
+
+        if (lootGameObject.TryGetComponent<CollectGems>(out var collectGems))
+        {
+            collectGems.gemLoot = item;
         }
     }
 }

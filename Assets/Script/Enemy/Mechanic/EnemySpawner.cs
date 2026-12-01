@@ -1,67 +1,260 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Vampire Survivors-style Pooled Wave Director:
+/// - Uses PoolManager (UnityEngine.Pool) for zero-GC enemy spawning
+/// - Snappy escalating spawn rates & multi-enemy packs
+/// - Progressive enemy unlock across waves
+/// - Periodic encirclement horde surges
+/// - Off-screen spawn ring & straggler repositioning ahead of the player
+/// </summary>
 public class EnemySpawner : MonoBehaviour
 {
     [SerializeField] private GameObject[] enemyPrefabs;
-    [SerializeField] private float baseSpawnRate = 2f; // spawn rate awal (dalam detik)
-    [SerializeField] private float minSpawnRate = 0.3f; // batas tercepat
-    [SerializeField] private float spawnRadius = 6f;
+    [SerializeField] private float baseSpawnRate = 1.05f;
+    [SerializeField] private float minSpawnRate = 0.24f;
+    [SerializeField] private float spawnRadius = 11.5f;
     [SerializeField] private Transform player;
+
+    [Header("Wave Director Settings")]
+    [SerializeField] private int maxActiveEnemies = 85;
+    [SerializeField] private float hordeSurgeInterval = 32f;
+    [SerializeField] private float stragglerRecycleDistance = 24f;
+    [SerializeField] private int prewarmPerPrefab = 12;
 
     private int currentWave = 1;
     private float currentSpawnRate;
+    private float hordeTimer;
+    private float recycleTimer;
     private Coroutine spawnRoutine;
+    private readonly List<GameObject> validPrefabs = new List<GameObject>();
+    private Vector3 lastPlayerPos;
+    private Vector2 playerTravelDir = Vector2.right;
 
-    void Start()
+    private void Start()
     {
-        currentSpawnRate = baseSpawnRate;
-        spawnRoutine = StartCoroutine(Spawner());
+        if (player == null)
+        {
+            var playerObj = GameObject.FindGameObjectWithTag("Player");
+            if (playerObj != null) player = playerObj.transform;
+        }
+
+        validPrefabs.Clear();
+        if (enemyPrefabs != null)
+        {
+            for (int i = 0; i < enemyPrefabs.Length; i++)
+            {
+                // Ignore empty entries or invalid nested scene references
+                if (enemyPrefabs[i] != null && enemyPrefabs[i].scene.rootCount == 0)
+                {
+                    validPrefabs.Add(enemyPrefabs[i]);
+                }
+            }
+        }
+
+        // Disable stray duplicate spawner instances with empty prefab lists
+        if (validPrefabs.Count == 0 || player == null)
+        {
+            enabled = false;
+            return;
+        }
+
+        // Clamp legacy slow serialized values (e.g. old 2.0s / radius 6) into snappy Survivors tuning
+        baseSpawnRate = Mathf.Min(baseSpawnRate, 1.1f);
+        minSpawnRate = Mathf.Min(minSpawnRate, 0.24f);
+        spawnRadius = Mathf.Max(spawnRadius, 10.5f);
+
+        lastPlayerPos = player.position;
+
+        // Prewarm object pools for smooth frame pacing
+        var pool = PoolManager.EnsureInstance();
+        for (int i = 0; i < validPrefabs.Count; i++)
+        {
+            pool.Prewarm(validPrefabs[i], prewarmPerPrefab);
+        }
+
+        RecalculateSpawnRate();
+
+        // Immediate opening pack so gameplay feels lively within 0.5 seconds!
+        SpawnPack(4);
+        spawnRoutine = StartCoroutine(SpawnerLoop());
     }
 
-    void Update()
+    private void Update()
     {
-        // Spawner  follow player
-        if (player != null)
+        if (player == null) return;
+        transform.position = player.position;
+
+        Vector3 delta = player.position - lastPlayerPos;
+        if (delta.sqrMagnitude > 0.0004f)
         {
-            transform.position = player.position;
+            playerTravelDir = ((Vector2)delta).normalized;
+            lastPlayerPos = player.position;
+        }
+
+        if (GameFeelManager.Instance != null && GameFeelManager.Instance.IsGameplayFrozen) return;
+
+        // Periodic Horde Encirclement Surge
+        hordeTimer += Time.deltaTime;
+        if (hordeTimer >= hordeSurgeInterval)
+        {
+            hordeTimer = 0f;
+            SpawnEncirclementHorde(Mathf.Min(16, 8 + currentWave * 2));
+        }
+
+        // Recycle far-behind stragglers ahead of the player
+        recycleTimer += Time.deltaTime;
+        if (recycleTimer >= 1.25f)
+        {
+            recycleTimer = 0f;
+            RecycleDistantStragglers();
         }
     }
 
     public void SetWave(int wave)
     {
-        currentWave = wave;
-        //spawn lebih cepat berdasarkan wave
-        currentSpawnRate = Mathf.Max(minSpawnRate, baseSpawnRate - (wave * 0.1f));
-
-        Debug.Log($"[Spawner] Wave {wave}, spawn rate = {currentSpawnRate}s");
-
-        // Restart coroutine 
-        if (spawnRoutine != null)
-        {
-            StopCoroutine(spawnRoutine);
-        }
-        spawnRoutine = StartCoroutine(Spawner());
+        currentWave = Mathf.Max(1, wave);
+        RecalculateSpawnRate();
     }
 
-    private IEnumerator Spawner()
+    private void RecalculateSpawnRate()
+    {
+        float timeMinutes = GamaManager.Instance != null ? GamaManager.Instance.ElapsedRunTime / 60f : 0f;
+        float rate = baseSpawnRate - (currentWave - 1) * 0.11f - timeMinutes * 0.12f;
+        currentSpawnRate = Mathf.Max(minSpawnRate, rate);
+    }
+
+    private int GetTotalActiveEnemies()
+    {
+        return EnemyMelee.ActiveInstances.Count + EnemyRange.ActiveInstances.Count;
+    }
+
+    private float GetDynamicSpawnRadius()
+    {
+        Camera cam = Camera.main;
+        if (cam != null && cam.orthographic)
+        {
+            float halfH = cam.orthographicSize;
+            float halfW = halfH * cam.aspect;
+            float diag = Mathf.Sqrt(halfW * halfW + halfH * halfH);
+            return Mathf.Max(spawnRadius, diag + 2.2f);
+        }
+        return spawnRadius;
+    }
+
+    private IEnumerator SpawnerLoop()
     {
         while (true)
         {
+            RecalculateSpawnRate();
             yield return new WaitForSeconds(currentSpawnRate);
-            SpawnEnemy();
+
+            if (GameFeelManager.Instance != null && GameFeelManager.Instance.IsGameplayFrozen) continue;
+
+            int packSize = Mathf.Clamp(1 + (currentWave / 2) + (Random.value < 0.35f ? 1 : 0), 2, 6);
+            SpawnPack(packSize);
         }
     }
 
-    private void SpawnEnemy()
+    private void SpawnPack(int count)
     {
-        if (enemyPrefabs.Length == 0 || player == null) return;
+        if (validPrefabs.Count == 0 || player == null) return;
 
-        Vector2 offset = Random.insideUnitCircle.normalized * spawnRadius;
-        Vector3 spawnPos = player.position + new Vector3(offset.x, offset.y, 0f);
+        int active = GetTotalActiveEnemies();
+        int budget = maxActiveEnemies - active;
+        if (budget <= 0) return;
 
-        int rand = Random.Range(0, enemyPrefabs.Length);
-        GameObject enemyToSpawn = enemyPrefabs[rand];
-        Instantiate(enemyToSpawn, spawnPos, Quaternion.identity);
+        int toSpawn = Mathf.Min(count, budget);
+        float radius = GetDynamicSpawnRadius();
+
+        // Pick a cluster direction slightly biased toward player travel direction
+        Vector2 clusterDir = Random.value < 0.55f
+            ? (playerTravelDir + Random.insideUnitCircle * 0.85f).normalized
+            : Random.insideUnitCircle.normalized;
+        if (clusterDir.sqrMagnitude < 0.01f) clusterDir = Vector2.right;
+
+        Vector3 clusterCenter = player.position + (Vector3)(clusterDir * radius);
+        GameObject prefab = PickEnemyPrefabForWave();
+
+        for (int i = 0; i < toSpawn; i++)
+        {
+            Vector3 jitter = (Vector3)(Random.insideUnitCircle * 1.4f);
+            SpawnSingleEnemy(prefab, clusterCenter + jitter);
+        }
+    }
+
+    private void SpawnEncirclementHorde(int count)
+    {
+        if (validPrefabs.Count == 0 || player == null) return;
+
+        int budget = maxActiveEnemies - GetTotalActiveEnemies();
+        int toSpawn = Mathf.Min(count, budget);
+        if (toSpawn <= 0) return;
+
+        float radius = GetDynamicSpawnRadius() + 1.5f;
+        GameObject prefab = PickEnemyPrefabForWave();
+
+        for (int i = 0; i < toSpawn; i++)
+        {
+            float angle = (360f / toSpawn) * i * Mathf.Deg2Rad;
+            Vector3 pos = player.position + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * radius;
+            SpawnSingleEnemy(prefab, pos);
+        }
+    }
+
+    private GameObject PickEnemyPrefabForWave()
+    {
+        // Progressive unlock: starts with first 2-3 enemy types, unlocks full roster by wave 5
+        int unlockedCount = Mathf.Clamp(2 + currentWave, 1, validPrefabs.Count);
+        int idx = Random.Range(0, unlockedCount);
+        return validPrefabs[idx];
+    }
+
+    private void SpawnSingleEnemy(GameObject prefab, Vector3 pos)
+    {
+        if (prefab == null) return;
+        GameObject enemy = PoolManager.EnsureInstance().Spawn(prefab, pos, Quaternion.identity);
+        if (enemy == null) return;
+
+        if (!enemy.CompareTag("Enemy")) enemy.tag = "Enemy";
+
+        if (enemy.TryGetComponent<EnemyMelee>(out var melee))
+        {
+            melee.ApplyWaveScaling(currentWave);
+        }
+        else if (enemy.TryGetComponent<EnemyRange>(out var range))
+        {
+            range.ApplyWaveScaling(currentWave);
+        }
+    }
+
+    private void RecycleDistantStragglers()
+    {
+        if (player == null) return;
+        float sqrThreshold = stragglerRecycleDistance * stragglerRecycleDistance;
+        float radius = GetDynamicSpawnRadius();
+
+        void RelocateIfFar(Transform enemyTransform)
+        {
+            if (enemyTransform == null) return;
+            if ((enemyTransform.position - player.position).sqrMagnitude <= sqrThreshold) return;
+
+            Vector2 forwardDir = (playerTravelDir + Random.insideUnitCircle * 0.65f).normalized;
+            if (forwardDir.sqrMagnitude < 0.01f) forwardDir = Random.insideUnitCircle.normalized;
+            enemyTransform.position = player.position + (Vector3)(forwardDir * radius);
+        }
+
+        for (int i = 0; i < EnemyMelee.ActiveInstances.Count; i++)
+        {
+            var e = EnemyMelee.ActiveInstances[i];
+            if (e != null && e.IsAlive) RelocateIfFar(e.transform);
+        }
+        for (int i = 0; i < EnemyRange.ActiveInstances.Count; i++)
+        {
+            var e = EnemyRange.ActiveInstances[i];
+            if (e != null && e.IsAlive) RelocateIfFar(e.transform);
+        }
     }
 }

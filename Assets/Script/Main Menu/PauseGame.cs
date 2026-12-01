@@ -1,27 +1,27 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class PauseGame : MonoBehaviour
 {
-    public GameObject pauseCanvas; // Referensi ke Canvas pause
-    private bool isPaused = false;
+    public GameObject pauseCanvas;
+    private bool isPaused;
 
-    void Start()
+    private void Start()
     {
-        // Pastikan Canvas pause tidak aktif di awal
         if (pauseCanvas != null)
         {
             pauseCanvas.SetActive(false);
         }
     }
 
-    void Update()
+    private void Update()
     {
-        // Cek apakah tombol ESC ditekan
         if (Input.GetKeyDown(KeyCode.Escape))
         {
+            // Do not allow ESC to toggle pause while level-up card selection is open
+            var lvlMgr = FindFirstObjectByType<LevelupManager>();
+            if (lvlMgr != null && lvlMgr.IsOpen) return;
+
             if (isPaused)
             {
                 ResumeGame();
@@ -36,29 +36,50 @@ public class PauseGame : MonoBehaviour
     public void Pause()
     {
         isPaused = true;
-        Time.timeScale = 0; // Hentikan waktu dalam game
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.SetPaused(true);
+        }
+        else
+        {
+            Time.timeScale = 0f;
+        }
+
         if (pauseCanvas != null)
         {
-            pauseCanvas.SetActive(true); // Tampilkan Canvas pause
+            pauseCanvas.SetActive(true);
         }
     }
 
     public void ResumeGame()
     {
         isPaused = false;
-        Time.timeScale = 1; // Lanjutkan waktu dalam game
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.SetPaused(false);
+        }
+        else
+        {
+            Time.timeScale = 1f;
+        }
+
         if (pauseCanvas != null)
         {
-            pauseCanvas.SetActive(false); // Sembunyikan Canvas pause
+            pauseCanvas.SetActive(false);
         }
     }
 
     public void QuitGame()
     {
-        // Fungsi untuk kembali ke MainMenu scene
-        Debug.Log("Returning to MainMenu");
-
-        Time.timeScale = 1; // Pastikan waktu kembali normal sebelum pindah scene
-        SceneManager.LoadScene("MainMenu"); // Ganti "MainMenu" dengan nama scene MainMenu Anda
+        isPaused = false;
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.ResetTimeLocks();
+        }
+        else
+        {
+            Time.timeScale = 1f;
+        }
+        SceneManager.LoadScene("MainMenu");
     }
 }

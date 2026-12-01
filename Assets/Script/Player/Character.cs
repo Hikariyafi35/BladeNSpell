@@ -1,100 +1,239 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class Character : MonoBehaviour
 {
-    [SerializeField] public int currentHealth, maxHealth, currentExp, maxExp;
+    [Header("Health & EXP (Scene Compatible)")]
+    [SerializeField] public int currentHealth = 30;
+    [SerializeField] public int maxHealth = 30;
+    [SerializeField] public int currentExp = 0;
+    [SerializeField] public int maxExp = 40;
     [SerializeField] private Image expBar;
     [SerializeField] public int currentWave = 1;
     [SerializeField] private TMP_Text waveText;
-    [SerializeField] private GamaManager gamaManager; // Referensi ke GameManager
-    [SerializeField] private GameObject[] bossPrefabs; // Daftar prefab boss
+    [SerializeField] private GamaManager gamaManager;
+    [SerializeField] private GameObject[] bossPrefabs;
     [SerializeField] private EnemySpawner enemySpawner;
-    //public LevelupManager levelupManager;  // Referensi ke LevelUpManager
+    public LevelupManager levelupManager;
     public int currentShield = 0;
     public int maxShield = 10;
     public Healthbar healthbar;
-    void Start()
+
+    [Header("Roguelike Stats")]
+    public int currentLevel = 1;
+    public float damageMultiplier = 1f;
+    public float cooldownMultiplier = 1f;
+    public float moveSpeedMultiplier = 1f;
+    public float pickupRadius = 2.6f;
+    public float critChance = 0.12f;
+    public float critMultiplier = 1.75f;
+    public float hpRegenPerSecond = 0f;
+    public float shieldRegenInterval = 0f;
+
+    [Header("Boss Cadence")]
+    [SerializeField] private int levelsPerBoss = 3;
+
+    private float displayedExpFill;
+    private float hpRegenBuffer;
+    private float shieldRegenTimer;
+    private int bossesSpawnedCount;
+
+    private void Start()
     {
-        currentExp = 0; // Mulai dari 0 EXP
+        if (maxHealth < 20) maxHealth = 30;
+        if (currentHealth <= 0 || currentHealth > maxHealth) currentHealth = maxHealth;
+
+        // Snappy Vampire Survivors early curve (first level-up in ~3 kills / ~6-8 seconds!)
+        currentExp = 0;
+        maxExp = 30;
+        displayedExpFill = 0f;
+        if (expBar != null) expBar.fillAmount = 0f;
+
+        if (gamaManager == null) gamaManager = FindFirstObjectByType<GamaManager>();
+        if (levelupManager == null)
+        {
+            levelupManager = FindFirstObjectByType<LevelupManager>(FindObjectsInactive.Include);
+        }
+        if (levelupManager != null && !levelupManager.gameObject.activeSelf)
+        {
+            levelupManager.gameObject.SetActive(true);
+        }
+        if (enemySpawner == null) enemySpawner = FindFirstObjectByType<EnemySpawner>();
+        if (healthbar == null) healthbar = GetComponent<Healthbar>();
+
         UpdateWaveText();
     }
 
-    void Update()
+    private void Update()
     {
-        // Update EXP bar UI
-        expBar.fillAmount = (float)currentExp / maxExp;
+        // Smooth animated EXP bar (never snaps)
+        if (expBar != null && maxExp > 0)
+        {
+            float targetFill = Mathf.Clamp01((float)currentExp / maxExp);
+            displayedExpFill = Mathf.Lerp(displayedExpFill, targetFill, Time.unscaledDeltaTime * 10f);
+            expBar.fillAmount = displayedExpFill;
+        }
+
+        // Passive HP regeneration from roguelike upgrades
+        if (hpRegenPerSecond > 0f && currentHealth > 0 && currentHealth < maxHealth)
+        {
+            hpRegenBuffer += hpRegenPerSecond * Time.deltaTime;
+            if (hpRegenBuffer >= 1f)
+            {
+                int heal = Mathf.FloorToInt(hpRegenBuffer);
+                hpRegenBuffer -= heal;
+                if (healthbar != null) healthbar.AddHealth(heal);
+            }
+        }
+
+        // Passive Aegis Shield regeneration
+        if (shieldRegenInterval > 0f && currentShield < maxShield && currentHealth > 0)
+        {
+            shieldRegenTimer += Time.deltaTime;
+            if (shieldRegenTimer >= shieldRegenInterval)
+            {
+                shieldRegenTimer = 0f;
+                AddShield(2);
+            }
+        }
     }
 
-    // Fungsi untuk menambah EXP
+    public float RollDamage(float baseDamage, out bool isCrit)
+    {
+        isCrit = Random.value < critChance;
+        float dmg = baseDamage * damageMultiplier;
+        if (isCrit) dmg *= critMultiplier;
+        return dmg;
+    }
+
     public void AddExperience(int amount)
     {
+        if (amount <= 0) return;
         currentExp += amount;
-        // Jika EXP mencapai max, level up atau reset 
+
         if (currentExp >= maxExp)
         {
+            currentExp -= maxExp;
             LevelUp();
-            AudioManager.Instance.PlaySFX("lvl up");
         }
     }
 
-    void LevelUp()
+    private void LevelUp()
     {
-        maxHealth += 10;
-        currentExp = 0; // reset EXP
-        maxExp += 100;   // Increase maxExp
-
-        currentWave += 1;
-        Debug.Log("Wave " + currentWave + " started!");
-        UpdateWaveText();
-        enemySpawner.SetWave(currentWave);
-        // Summon boss every 2 waves
-        //levelupManager.ShowLevelUpCanvas();
-
-        if (currentWave % 3 == 0)
+        currentLevel++;
+        maxHealth += 5;
+        if (healthbar != null)
         {
-            int bossIndex = (currentWave / 3) - 1; // Calculate the index of the boss based on the wave
-            if (bossIndex < bossPrefabs.Length)
-            {
-                gamaManager.SummonBoss(bossPrefabs[bossIndex]); // Summon boss from GameManager
-            }
-            else
-            {
-                int randomIndex = Random.Range(0,bossPrefabs.Length);
-                GameObject randomBoss = bossPrefabs[randomIndex];
-                gamaManager.SummonBoss(randomBoss);
-                Debug.Log("boss random spawned");
-            }
+            healthbar.AddHealth(5);
+        }
+
+        // Smooth Vampire Survivors scaling curve (keeps upgrades frequent and exciting)
+        maxExp = Mathf.RoundToInt(maxExp * 1.24f + 12);
+        currentWave++;
+
+        UpdateWaveText();
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlaySFX("lvl up", 0.98f, 1.04f, 1f);
+        }
+
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.PlayLevelUpMoment(transform.position, currentLevel);
+        }
+
+        if (enemySpawner != null)
+        {
+            enemySpawner.SetWave(currentWave);
+        }
+
+        // Trigger Roguelike Upgrade Selection UI (auto-find even if scene object started inactive)
+        if (levelupManager == null)
+        {
+            levelupManager = FindFirstObjectByType<LevelupManager>(FindObjectsInactive.Include);
+        }
+        if (levelupManager != null)
+        {
+            if (!levelupManager.gameObject.activeSelf) levelupManager.gameObject.SetActive(true);
+            levelupManager.ShowLevelUpCanvas();
+        }
+
+        // Spawn next boss on boss cadence (cycles cleanly through ALL bosses including unused ones!)
+        if (currentWave % Mathf.Max(2, levelsPerBoss) == 0 && gamaManager != null && !gamaManager.IsBossActive)
+        {
+            SummonNextBoss();
         }
     }
 
-    void UpdateWaveText(){
-        waveText.text = currentWave.ToString();
+    private void SummonNextBoss()
+    {
+        List<GameObject> validBosses = new List<GameObject>();
+        if (bossPrefabs != null)
+        {
+            for (int i = 0; i < bossPrefabs.Length; i++)
+            {
+                if (bossPrefabs[i] != null) validBosses.Add(bossPrefabs[i]);
+            }
+        }
+
+        if (validBosses.Count == 0) return;
+
+        GameObject chosenBoss;
+        if (bossesSpawnedCount < validBosses.Count)
+        {
+            // First loop introduces every unique boss in order!
+            chosenBoss = validBosses[bossesSpawnedCount];
+        }
+        else
+        {
+            chosenBoss = validBosses[Random.Range(0, validBosses.Count)];
+        }
+
+        bossesSpawnedCount++;
+        gamaManager.SummonBoss(chosenBoss);
+    }
+
+    public void IncreaseMaxHealth(int bonus, bool healBonus = true)
+    {
+        maxHealth += bonus;
+        if (healBonus && healthbar != null)
+        {
+            healthbar.AddHealth(bonus);
+        }
+    }
+
+    private void UpdateWaveText()
+    {
+        if (waveText != null)
+        {
+            waveText.text = currentWave.ToString();
+        }
     }
 
     public void AddShield(int shieldAmount)
     {
-        currentShield += shieldAmount;
-        if (currentShield > maxShield)
-            {
-                currentShield = maxShield; // Pastikan shield tidak lebih dari maxShield
-            }
-        Debug.Log("Shield Activated: " + currentShield);
-        // Pastikan Healthbar sudah terhubung, dan perbarui shield UI
+        if (shieldAmount <= 0) return;
+        currentShield = Mathf.Min(maxShield, currentShield + shieldAmount);
+
         if (healthbar != null)
         {
-            healthbar.UpdateShieldBar();  // Memperbarui UI shield bar
+            healthbar.UpdateShieldBar();
+        }
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.SpawnShockwaveRing(transform.position, GameFeelManager.PaletteArcaneCyan, 0.3f, 1.5f, 0.25f);
         }
     }
 
     public void ReduceShield(int amount)
     {
-        currentShield -= amount;
-        if (currentShield < 0)
+        currentShield = Mathf.Max(0, currentShield - amount);
+        if (healthbar != null)
         {
-            currentShield = 0; // Jangan biarkan shield menjadi negatif
+            healthbar.UpdateShieldBar();
         }
-        Debug.Log("Shield Remaining: " + currentShield);
     }
 }

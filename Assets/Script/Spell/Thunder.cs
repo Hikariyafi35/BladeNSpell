@@ -1,79 +1,127 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Thunder : MonoBehaviour
+public class Thunder : MonoBehaviour, IPoolable
 {
     public float damage = 1f;
-    public float lightningDuration = 3f;
-
-    // Public string untuk menentukan nama SFX yang akan diputar
+    public float lightningDuration = 0.85f;
     public string sfxName;
 
-    private AudioSource audioSource;
-
-    // AudioClip yang tersedia di dalam script
     public AudioClip thunderSFX;
     public AudioClip fireSFX;
     public AudioClip rockSFX;
     public AudioClip obeliskSFX;
 
-    private void Start() {
-        // Memutar SFX saat objek di-spawn
+    [HideInInspector] public bool autoDespawn = true;
+    [HideInInspector] public float overrideDuration = -1f;
+
+    private AudioSource audioSource;
+    private Animator animator;
+    private Collider2D col;
+    private float lifeTimer;
+    private readonly HashSet<int> hitIds = new HashSet<int>();
+
+    private void Awake()
+    {
         audioSource = GetComponent<AudioSource>();
+        animator = GetComponent<Animator>();
+        col = GetComponent<Collider2D>();
+    }
 
-        // Memilih AudioClip berdasarkan string yang diberikan
+    public void OnSpawnFromPool()
+    {
+        hitIds.Clear();
+
+        // Replay native spell animation cleanly from frame 0 on every pooled spawn!
+        float clipDuration = 0.9f;
+        if (animator != null && animator.runtimeAnimatorController != null)
+        {
+            animator.Rebind();
+            animator.Update(0f);
+            var info = animator.GetCurrentAnimatorStateInfo(0);
+            if (info.length > 0.1f)
+            {
+                clipDuration = info.length;
+            }
+        }
+
+        if (overrideDuration > 0f)
+        {
+            lifeTimer = overrideDuration;
+        }
+        else
+        {
+            // Play full native animation clip (clamped cleanly so it never lingers frozen)
+            lifeTimer = Mathf.Clamp(clipDuration, 0.55f, 1.4f);
+        }
+
+        if (col != null)
+        {
+            col.enabled = damage > 0f;
+        }
+
         AudioClip selectedSFX = GetSFXByName(sfxName);
-
-        // Pastikan ada AudioSource dan AudioClip yang valid
-        if (audioSource != null && selectedSFX != null) {
-            audioSource.PlayOneShot(selectedSFX);  // Memutar SFX sesuai nama yang diberikan
-        }
-
-        // Hancurkan objek setelah durasi yang ditentukan
-        Destroy(gameObject, lightningDuration);
-    }
-
-    private void OnTriggerEnter2D(Collider2D collision) {
-        // Cek apakah objek tersebut memiliki komponen musuh tertentu
-        EnemyMelee enemyMelee = collision.GetComponent<EnemyMelee>();
-        EnemyRange enemyRange = collision.GetComponent<EnemyRange>();
-        EnemyGolem enemyGolem = collision.GetComponent<EnemyGolem>();
-        FireWorm fireWorm = collision.GetComponent<FireWorm>();
-        GoblinKing goblinKing = collision.GetComponent<GoblinKing>();
-
-        // Berikan damage ke musuh yang terkena
-        if (enemyMelee != null) {
-            enemyMelee.TakeDamage(damage);
-        }
-        if (enemyRange != null) {
-            enemyRange.TakeDamage(damage);
-        }
-        if (enemyGolem != null) {
-            enemyGolem.TakeDamage(damage);
-        }
-        if (fireWorm != null) {
-            fireWorm.TakeDamage(damage);
-        }
-        if (goblinKing != null) {
-            goblinKing.TakeDamage(damage);
+        if (selectedSFX != null)
+        {
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayClip(selectedSFX, 0.92f, 1.1f, 0.78f);
+            }
+            else if (audioSource != null)
+            {
+                audioSource.PlayOneShot(selectedSFX);
+            }
         }
     }
 
-    // Fungsi untuk memilih AudioClip berdasarkan nama yang diberikan
-    AudioClip GetSFXByName(string name) {
-        switch (name.ToLower()) {
-            case "thunder":
-                return thunderSFX;  // Kembalikan SFX Thunder jika nama "thunder" diberikan
-            case "fire":
-                return fireSFX;  // Kembalikan SFX Fire jika nama "fire" diberikan
-            case "rock":
-                return rockSFX;  // Kembalikan SFX Rock jika nama "rock" diberikan
-            case "obelisk":
-                return obeliskSFX;
-            default:
-                Debug.LogWarning("SFX not found: " + name);
-                return null;  // Kembalikan null jika nama tidak valid
+    public void OnReturnToPool()
+    {
+        hitIds.Clear();
+        autoDespawn = true;
+        overrideDuration = -1f;
+    }
+
+    private void Update()
+    {
+        if (!autoDespawn) return;
+
+        lifeTimer -= Time.deltaTime;
+        if (lifeTimer <= 0f)
+        {
+            if (PoolManager.Instance != null)
+            {
+                PoolManager.Instance.Despawn(gameObject);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
+    }
+
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        if (damage <= 0f || collision == null) return;
+
+        IDamageable target = collision.GetComponent<IDamageable>() ?? collision.GetComponentInParent<IDamageable>();
+        if (target == null || !target.IsAlive) return;
+
+        int id = target.DamageTransform.gameObject.GetInstanceID();
+        if (!hitIds.Add(id)) return;
+
+        target.TakeDamage(damage, Vector2.zero, false);
+    }
+
+    private AudioClip GetSFXByName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        return name.ToLowerInvariant() switch
+        {
+            "thunder" => thunderSFX,
+            "fire" => fireSFX,
+            "rock" => rockSFX,
+            "obelisk" => obeliskSFX,
+            _ => null
+        };
     }
 }
