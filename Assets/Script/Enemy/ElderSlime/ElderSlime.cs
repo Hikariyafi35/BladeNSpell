@@ -82,16 +82,30 @@ public class ElderSlime : BossBase
         if (rb != null) rb.linearVelocity = Vector2.zero;
 
         int zones = isPhaseTwo ? 4 : 3;
+        Sprite[] acidFrames = SpellVisualLibrary.Instance != null ? SpellVisualLibrary.Instance.acidSplashFrames : null;
         for (int i = 0; i < zones; i++)
         {
             if (isDead || player == null) yield break;
             Vector3 dropPos = player.position + (Vector3)(Random.insideUnitCircle * 2.2f);
             StartCoroutine(PerformTelegraphedSlam(dropPos, 2.0f, 0.8f, 3, bossThemeColor));
+            if (acidFrames != null && acidFrames.Length > 0)
+            {
+                StartCoroutine(DelayedAcidVfx(dropPos, 0.72f, acidFrames));
+            }
             yield return new WaitForSeconds(0.32f);
         }
 
         yield return new WaitForSeconds(0.55f);
         isPerformingAction = false;
+    }
+
+    private IEnumerator DelayedAcidVfx(Vector3 pos, float delay, Sprite[] frames)
+    {
+        yield return new WaitForSeconds(delay);
+        if (!isDead)
+        {
+            SpriteFrameVFX.SpawnOneShot(frames, pos, 2.5f, 20f, 0f, Color.white, "Player", 40);
+        }
     }
 
     private IEnumerator ToxicNovaBarrage()

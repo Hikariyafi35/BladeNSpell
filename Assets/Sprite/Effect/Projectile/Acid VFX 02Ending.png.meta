@@ -151,11 +151,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 172
-        width: 37
-        height: 8
+        y: 154
+        width: 56
+        height: 38
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -172,12 +172,12 @@ TextureImporter:
       name: Acid VFX 02Ending_1
       rect:
         serializedVersion: 2
-        x: 36
-        y: 169
-        width: 12
-        height: 11
+        x: 0
+        y: 116
+        width: 56
+        height: 38
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -194,12 +194,12 @@ TextureImporter:
       name: Acid VFX 02Ending_2
       rect:
         serializedVersion: 2
-        x: 49
-        y: 169
-        width: 7
-        height: 13
+        x: 0
+        y: 78
+        width: 56
+        height: 38
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -217,11 +217,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 140
-        width: 33
-        height: 8
+        y: 40
+        width: 56
+        height: 38
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -234,99 +234,11 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Ending_4
-      rect:
-        serializedVersion: 2
-        x: 40
-        y: 136
-        width: 16
-        height: 10
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 161e8cfa246d0c900800000000000000
-      internalID: 702797123775160673
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Ending_5
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 109
-        width: 29
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 442ae301736e12900800000000000000
-      internalID: 658060144742933060
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Ending_6
-      rect:
-        serializedVersion: 2
-        x: 44
-        y: 103
-        width: 6
-        height: 8
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 5e2a017a4c3350cd0800000000000000
-      internalID: -2592609090772360475
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Ending_7
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 45
-        width: 50
-        height: 38
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 847dbc5253bc453f0800000000000000
-      internalID: -912881395321546936
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
     outline: []
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 9eb034a2fb4b2c14a89bb978597c21a6
     internalID: 0
     vertices: []
     indices: 
@@ -334,16 +246,14 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries: []
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":5.0},"gridSpriteSize":{"x":56.0,"y":38.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
       Acid VFX 02Ending_0: 2200679652779317551
       Acid VFX 02Ending_1: -5408975259141157845
       Acid VFX 02Ending_2: -2013763111243762626
       Acid VFX 02Ending_3: 2365531776388692889
-      Acid VFX 02Ending_4: 702797123775160673
-      Acid VFX 02Ending_5: 658060144742933060
-      Acid VFX 02Ending_6: -2592609090772360475
-      Acid VFX 02Ending_7: -912881395321546936
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

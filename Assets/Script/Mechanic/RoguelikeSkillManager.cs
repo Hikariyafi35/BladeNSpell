@@ -9,7 +9,12 @@ public enum RoguelikeUpgradeId
     ThunderCall,
     OrbitingObelisks,
     InfernoNova,
-    FrostPulse,
+    RockEruption,
+    AstralMeteor,
+    VoidCrescent,
+    IceShatter,
+    HolySmite,
+    VenomSplash,
     MightTome,
     HasteTome,
     SwiftBoots,
@@ -33,27 +38,47 @@ public class RoguelikeUpgradeData
         return Id switch
         {
             RoguelikeUpgradeId.BladeMastery => next == 2
-                ? "Unlocks Auto-Slash + bigger blade arc & damage"
-                : $"Wider blade slash, faster swing & +25% slash damage (Lv {next})",
-            RoguelikeUpgradeId.MagicArrowVolley => $"Auto-fires {1 + next / 2} piercing Magic Arrows at nearest foe",
+                ? "Unlocks Auto-Slash + bigger blade arc & slash damage"
+                : $"Wider blade slash, faster swing & +25% damage (Lv {next})",
+            RoguelikeUpgradeId.MagicArrowVolley => next switch
+            {
+                2 => "Evolves Arrows into BLAZING FIRE ARROWS! Fires 2 piercing shots",
+                4 => "Evolves Arrows into VOID PHANTOM ARROWS! Fires 3 heavy piercing shots",
+                _ => $"Auto-fires {1 + next / 2} evolved piercing Magic Arrows at nearest foe"
+            },
             RoguelikeUpgradeId.ThunderCall => next == 1
-                ? "Calls animated lightning strikes on nearby enemies"
+                ? "Calls animated lightning bolts on nearby enemies"
                 : $"Strikes {1 + next} enemies with AoE thunder bolts",
             RoguelikeUpgradeId.OrbitingObelisks => next == 1
-                ? "Summons 2 arcane Obelisks orbiting & shredding foes"
+                ? "Summons 2 animated Obelisks orbiting & shredding foes"
                 : $"Increases orbiting Obelisks to {1 + next} with faster spin",
             RoguelikeUpgradeId.InfernoNova => next == 1
                 ? "Erupts blazing Fire Pillars in a ring around you"
-                : $"Summons {3 + next} scorching Fire Pillars around enemies",
-            RoguelikeUpgradeId.FrostPulse => next == 1
-                ? "Erupts Stone Spikes from the earth that crush & slow foes"
-                : $"Summons {2 + next} massive Rock Eruptions with stronger slow",
-            RoguelikeUpgradeId.MightTome => "+18% All Damage & +4% Crit Chance",
-            RoguelikeUpgradeId.HasteTome => "-10% Cooldown on all skills & attacks",
-            RoguelikeUpgradeId.SwiftBoots => "+12% Movement Speed",
-            RoguelikeUpgradeId.VitalityHeart => "+15 Max HP, Heal +15 & +0.6 HP/s Regen",
-            RoguelikeUpgradeId.ArcaneMagnet => "+1.4 EXP Gem Magnet Pickup Radius",
-            RoguelikeUpgradeId.AegisWard => "+6 Max Shield, +6 Shield Now & Faster Shield Regen",
+                : $"Summons {3 + next} scorching Fire Pillars around you",
+            RoguelikeUpgradeId.RockEruption => next == 1
+                ? "Erupts Stone Spikes from earth that crush & slow foes"
+                : $"Summons {2 + next} massive Rock Eruptions with longer slow",
+            RoguelikeUpgradeId.AstralMeteor => next == 1
+                ? "Calls cosmic Void Meteors crashing diagonally from the sky"
+                : $"Rains {1 + next} explosive Astral Meteors across enemy packs",
+            RoguelikeUpgradeId.VoidCrescent => next == 1
+                ? "Unleashes piercing shadow slash waves toward nearest enemies"
+                : $"Fires {1 + next / 2} huge Void Crescent waves slicing through crowds",
+            RoguelikeUpgradeId.IceShatter => next == 1
+                ? "Detonates crystalline Ice Shards that freeze & slow nearby foes"
+                : $"Triggers {1 + next} Frost Crystal bursts with heavy chill",
+            RoguelikeUpgradeId.HolySmite => next == 1
+                ? "Drops a radiant Solar Lance onto the strongest foe or Boss"
+                : $"Calls {1 + next / 2} Holy Smite lances with guaranteed high Crit",
+            RoguelikeUpgradeId.VenomSplash => next == 1
+                ? "Detonates toxic Acid Blobs that splash & corrode nearby enemies"
+                : $"Triggers {1 + next} Acid Bursts + Venom Stream that melts crowds",
+            RoguelikeUpgradeId.MightTome => "+22% All Damage & +5% Crit Chance",
+            RoguelikeUpgradeId.HasteTome => "-12% Cooldown on all skills & attacks",
+            RoguelikeUpgradeId.SwiftBoots => "+14% Movement Speed",
+            RoguelikeUpgradeId.VitalityHeart => "+20 Max HP, Heal +20 & +0.8 HP/s Regen",
+            RoguelikeUpgradeId.ArcaneMagnet => "+1.5 EXP Gem Magnet Pickup Radius",
+            RoguelikeUpgradeId.AegisWard => "+8 Max Shield, +8 Shield Now & Faster Shield Regen",
             _ => "Upgrade power"
         };
     }
@@ -79,10 +104,16 @@ public class RoguelikeSkillManager : MonoBehaviour
     private float thunderTimer;
     private float infernoTimer;
     private float rockTimer;
+    private float meteorTimer;
+    private float voidWaveTimer;
+    private float iceTimer;
+    private float smiteTimer;
+    private float venomTimer;
 
-    // Orbiting Obelisks runtime state (world-space so player flip never glitches them)
     private readonly List<OrbitingBladeOrb> activeOrbiters = new List<OrbitingBladeOrb>();
     private float orbitAngle;
+
+    public int MagicArrowLevel => upgrades.TryGetValue(RoguelikeUpgradeId.MagicArrowVolley, out var d) ? d.Level : 1;
 
     private void Awake()
     {
@@ -97,23 +128,16 @@ public class RoguelikeSkillManager : MonoBehaviour
 
         AutoResolveNativeSpellPrefabs();
 
-        // Starter build: Blade Mastery Lv 1 + Magic Arrow Lv 1 + Thunder Call Lv 1
+        // Starter kit: Blade Mastery + Magic Arrow + Thunder Call
         upgrades[RoguelikeUpgradeId.BladeMastery].Level = 1;
         upgrades[RoguelikeUpgradeId.MagicArrowVolley].Level = 1;
         upgrades[RoguelikeUpgradeId.ThunderCall].Level = 1;
         if (meleeAttack != null) meleeAttack.BladeSkillLevel = 1;
     }
 
-    /// <summary>
-    /// Automatically extracts the original animated spell prefabs (Thunder, Fire, Obelisk, Rock)
-    /// from the scene's OrbSpawner chain if they weren't manually assigned in the Inspector.
-    /// </summary>
     private void AutoResolveNativeSpellPrefabs()
     {
-        if (thunderVfxPrefab != null && fireVfxPrefab != null && obeliskPrefab != null && rockPrefab != null)
-        {
-            return;
-        }
+        if (thunderVfxPrefab != null && fireVfxPrefab != null && obeliskPrefab != null && rockPrefab != null) return;
 
         var orbSpawners = FindObjectsByType<OrbSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (int s = 0; s < orbSpawners.Length; s++)
@@ -137,12 +161,10 @@ public class RoguelikeSkillManager : MonoBehaviour
                     if (thunderVfxPrefab == null && n.Contains("thunder")) thunderVfxPrefab = bs.buffPrefab;
                     else if (fireVfxPrefab == null && n.Contains("fire")) fireVfxPrefab = bs.buffPrefab;
                 }
-
                 if (spawnerPrefab.TryGetComponent<ObeliskSpawner>(out var os) && os.buffPrefab != null)
                 {
                     if (obeliskPrefab == null) obeliskPrefab = os.buffPrefab;
                 }
-
                 if (spawnerPrefab.TryGetComponent<BuffRock>(out var br) && br.buffPrefab != null)
                 {
                     if (rockPrefab == null) rockPrefab = br.buffPrefab;
@@ -176,7 +198,12 @@ public class RoguelikeSkillManager : MonoBehaviour
         Add(RoguelikeUpgradeId.ThunderCall, "Thunder Call", "SPELL", GameFeelManager.PaletteVoidViolet);
         Add(RoguelikeUpgradeId.OrbitingObelisks, "Arcane Obelisks", "SPELL", GameFeelManager.PaletteArcaneCyan);
         Add(RoguelikeUpgradeId.InfernoNova, "Inferno Pillars", "SPELL", new Color(1f, 0.45f, 0.16f, 1f));
-        Add(RoguelikeUpgradeId.FrostPulse, "Rock Eruption", "SPELL", new Color(0.82f, 0.68f, 0.45f, 1f));
+        Add(RoguelikeUpgradeId.RockEruption, "Rock Eruption", "SPELL", new Color(0.86f, 0.72f, 0.45f, 1f));
+        Add(RoguelikeUpgradeId.AstralMeteor, "Astral Meteor", "SPELL", new Color(0.62f, 0.42f, 1f, 1f));
+        Add(RoguelikeUpgradeId.VoidCrescent, "Void Crescent", "SPELL", new Color(0.88f, 0.34f, 1f, 1f));
+        Add(RoguelikeUpgradeId.IceShatter, "Ice Shatter", "SPELL", new Color(0.45f, 0.90f, 1f, 1f));
+        Add(RoguelikeUpgradeId.HolySmite, "Holy Smite", "SPELL", new Color(1f, 0.86f, 0.38f, 1f));
+        Add(RoguelikeUpgradeId.VenomSplash, "Venom Splash", "SPELL", new Color(0.42f, 0.96f, 0.34f, 1f));
 
         Add(RoguelikeUpgradeId.MightTome, "Might Tome", "PASSIVE", GameFeelManager.PaletteCrimson);
         Add(RoguelikeUpgradeId.HasteTome, "Haste Tome", "PASSIVE", GameFeelManager.PaletteEmberGold);
@@ -263,46 +290,40 @@ public class RoguelikeSkillManager : MonoBehaviour
             case RoguelikeUpgradeId.MightTome:
                 if (character != null)
                 {
-                    character.damageMultiplier += 0.18f;
-                    character.critChance = Mathf.Min(0.65f, character.critChance + 0.04f);
+                    character.damageMultiplier += 0.22f;
+                    character.critChance = Mathf.Min(0.70f, character.critChance + 0.05f);
                 }
                 break;
 
             case RoguelikeUpgradeId.HasteTome:
                 if (character != null)
                 {
-                    character.cooldownMultiplier = Mathf.Max(0.45f, character.cooldownMultiplier * 0.90f);
+                    character.cooldownMultiplier = Mathf.Max(0.42f, character.cooldownMultiplier * 0.88f);
                 }
                 break;
 
             case RoguelikeUpgradeId.SwiftBoots:
-                if (character != null)
-                {
-                    character.moveSpeedMultiplier += 0.12f;
-                }
+                if (character != null) character.moveSpeedMultiplier += 0.14f;
                 break;
 
             case RoguelikeUpgradeId.VitalityHeart:
                 if (character != null)
                 {
-                    character.IncreaseMaxHealth(15, true);
-                    character.hpRegenPerSecond += 0.6f;
+                    character.IncreaseMaxHealth(20, true);
+                    character.hpRegenPerSecond += 0.8f;
                 }
                 break;
 
             case RoguelikeUpgradeId.ArcaneMagnet:
-                if (character != null)
-                {
-                    character.pickupRadius += 1.4f;
-                }
+                if (character != null) character.pickupRadius += 1.5f;
                 break;
 
             case RoguelikeUpgradeId.AegisWard:
                 if (character != null)
                 {
-                    character.maxShield += 6;
-                    character.AddShield(6);
-                    character.shieldRegenInterval = Mathf.Max(2.5f, 8f - data.Level * 1.1f);
+                    character.maxShield += 8;
+                    character.AddShield(8);
+                    character.shieldRegenInterval = Mathf.Max(2.2f, 7.5f - data.Level * 1.1f);
                 }
                 break;
         }
@@ -320,48 +341,53 @@ public class RoguelikeSkillManager : MonoBehaviour
         TickThunderCall(dt, cdMult);
         TickInfernoPillars(dt, cdMult);
         TickRockEruption(dt, cdMult);
+        TickAstralMeteor(dt, cdMult);
+        TickVoidCrescent(dt, cdMult);
+        TickIceShatter(dt, cdMult);
+        TickHolySmite(dt, cdMult);
+        TickVenomSplash(dt, cdMult);
         TickOrbiters(dt);
     }
 
-    #region Active Skill 1: Magic Arrow Volley (Native Magic Arrow Prefab)
+    #region 1. Magic Arrow Volley (Evolves Visually Per Level!)
 
     private void TickMagicArrow(float dt, float cdMult)
     {
         int lv = upgrades[RoguelikeUpgradeId.MagicArrowVolley].Level;
         if (lv <= 0 || rangeAttack == null) return;
 
-        float interval = Mathf.Max(0.32f, (1.15f - lv * 0.12f) * cdMult);
+        float interval = Mathf.Max(0.30f, (1.12f - lv * 0.12f) * cdMult);
         arrowTimer += dt;
         if (arrowTimer < interval) return;
 
-        Transform target = FindNearestDamageable(12f);
+        Transform target = FindNearestDamageable(12.5f);
         if (target == null) return;
 
         arrowTimer = 0f;
         Vector2 baseDir = ((Vector2)target.position - (Vector2)transform.position).normalized;
         int shotCount = 1 + lv / 2;
-        int pierce = 1 + (lv >= 3 ? 1 : 0) + (lv >= 5 ? 1 : 0);
-        float baseDamage = 2.0f + lv * 0.85f;
+        int pierce = 1 + (lv >= 2 ? 1 : 0) + (lv >= 4 ? 1 : 0);
+        float baseDamage = 2.2f + lv * 1.0f;
         float spreadStep = 10f;
 
         for (int i = 0; i < shotCount; i++)
         {
             float offsetAngle = (i - (shotCount - 1) * 0.5f) * spreadStep;
             Vector2 dir = Quaternion.Euler(0f, 0f, offsetAngle) * baseDir;
-            rangeAttack.FirePooledArrow(transform.position, dir, baseDamage, pierce);
+            rangeAttack.FirePooledArrow(transform.position, dir, baseDamage, pierce, lv);
         }
     }
 
     #endregion
 
-    #region Active Skill 2: Thunder Call (Native Thunder.prefab Animation + SFX)
+    #region 2. Thunder Call (Native Thunder.prefab)
 
     private void TickThunderCall(float dt, float cdMult)
     {
         int lv = upgrades[RoguelikeUpgradeId.ThunderCall].Level;
         if (lv <= 0) return;
 
-        float interval = Mathf.Max(0.9f, (2.4f - lv * 0.24f) * cdMult);
+        float interval = Mathf.Max(0.85f, (2.35f - lv * 0.24f) * cdMult);
         thunderTimer += dt;
         if (thunderTimer < interval) return;
 
@@ -375,7 +401,7 @@ public class RoguelikeSkillManager : MonoBehaviour
     private IEnumerator CastThunderChain(List<IDamageable> targets, int lv)
     {
         float radius = 1.75f + lv * 0.2f;
-        float baseDmg = 3.5f + lv * 1.8f;
+        float baseDmg = 3.6f + lv * 1.9f;
 
         for (int i = 0; i < targets.Count; i++)
         {
@@ -398,7 +424,7 @@ public class RoguelikeSkillManager : MonoBehaviour
 
     #endregion
 
-    #region Active Skill 3: Orbiting Arcane Obelisks (Native Obelisk.prefab Animation)
+    #region 3. Orbiting Arcane Obelisks (Native Obelisk.prefab)
 
     private class OrbitingBladeOrb
     {
@@ -429,12 +455,9 @@ public class RoguelikeSkillManager : MonoBehaviour
                 {
                     th.damage = 0f;
                     th.autoDespawn = false;
-                    th.OnSpawnFromPool(); // Plays native Obelisk SFX & animation cleanly
+                    th.OnSpawnFromPool();
                 }
-                if (orb.TryGetComponent<Collider2D>(out var col))
-                {
-                    col.enabled = false;
-                }
+                if (orb.TryGetComponent<Collider2D>(out var col)) col.enabled = false;
             }
             else
             {
@@ -448,11 +471,7 @@ public class RoguelikeSkillManager : MonoBehaviour
             }
 
             orb.transform.SetParent(null);
-            activeOrbiters.Add(new OrbitingBladeOrb
-            {
-                Root = orb,
-                AngleOffset = (360f / count) * i
-            });
+            activeOrbiters.Add(new OrbitingBladeOrb { Root = orb, AngleOffset = (360f / count) * i });
         }
     }
 
@@ -465,7 +484,7 @@ public class RoguelikeSkillManager : MonoBehaviour
         float angularSpeed = 135f + lv * 22f;
         float hitRadius = 0.85f;
         float hitCooldown = 0.35f;
-        float baseDmg = 2.4f + lv * 1.15f;
+        float baseDmg = 2.5f + lv * 1.2f;
 
         orbitAngle = (orbitAngle + angularSpeed * dt) % 360f;
         Vector3 center = transform.position;
@@ -500,7 +519,7 @@ public class RoguelikeSkillManager : MonoBehaviour
 
     #endregion
 
-    #region Active Skill 4: Inferno Pillars (Native Fire.prefab Animation + SFX)
+    #region 4. Inferno Pillars (Native Fire.prefab)
 
     private void TickInfernoPillars(float dt, float cdMult)
     {
@@ -518,7 +537,7 @@ public class RoguelikeSkillManager : MonoBehaviour
     private IEnumerator CastInfernoPillars(int lv)
     {
         int pillarCount = 3 + lv;
-        float baseDmg = 3.2f + lv * 1.5f;
+        float baseDmg = 3.5f + lv * 1.6f;
         float hitRadius = 1.65f + lv * 0.15f;
         float ringRadius = 3.1f + lv * 0.25f;
         Vector3 origin = transform.position;
@@ -546,14 +565,14 @@ public class RoguelikeSkillManager : MonoBehaviour
 
     #endregion
 
-    #region Active Skill 5: Rock Eruption (Native Rock.prefab Animation + SFX + Slow)
+    #region 5. Rock Eruption (Native Rock.prefab + Slow)
 
     private void TickRockEruption(float dt, float cdMult)
     {
-        int lv = upgrades[RoguelikeUpgradeId.FrostPulse].Level;
+        int lv = upgrades[RoguelikeUpgradeId.RockEruption].Level;
         if (lv <= 0) return;
 
-        float interval = Mathf.Max(1.5f, (3.6f - lv * 0.32f) * cdMult);
+        float interval = Mathf.Max(1.5f, (3.5f - lv * 0.30f) * cdMult);
         rockTimer += dt;
         if (rockTimer < interval) return;
 
@@ -567,7 +586,7 @@ public class RoguelikeSkillManager : MonoBehaviour
     private IEnumerator CastRockEruptions(List<IDamageable> targets, int lv)
     {
         float radius = 2.0f + lv * 0.22f;
-        float baseDmg = 3.0f + lv * 1.4f;
+        float baseDmg = 3.2f + lv * 1.5f;
         float slowDuration = 2.0f + lv * 0.35f;
         Color earthColor = new Color(0.88f, 0.72f, 0.45f, 0.95f);
 
@@ -592,6 +611,288 @@ public class RoguelikeSkillManager : MonoBehaviour
 
     #endregion
 
+    #region 6. NEW SPELL: Astral Meteor (sprite-sheet.png Cosmic Comet Rain)
+
+    private void TickAstralMeteor(float dt, float cdMult)
+    {
+        int lv = upgrades[RoguelikeUpgradeId.AstralMeteor].Level;
+        if (lv <= 0) return;
+
+        float interval = Mathf.Max(1.4f, (3.6f - lv * 0.32f) * cdMult);
+        meteorTimer += dt;
+        if (meteorTimer < interval) return;
+
+        List<IDamageable> targets = FindRandomDamageables(11f, 1 + lv);
+        if (targets.Count == 0) return;
+
+        meteorTimer = 0f;
+        StartCoroutine(CastMeteorRain(targets, lv));
+    }
+
+    private IEnumerator CastMeteorRain(List<IDamageable> targets, int lv)
+    {
+        float radius = 2.4f + lv * 0.28f;
+        float baseDmg = 5.0f + lv * 2.4f;
+        Sprite[] frames = SpellVisualLibrary.Instance != null ? SpellVisualLibrary.Instance.astralMeteorFrames : null;
+
+        for (int i = 0; i < targets.Count; i++)
+        {
+            if (targets[i] == null || !targets[i].IsAlive) continue;
+            Vector3 impactPos = targets[i].DamageTransform.position;
+
+            if (frames != null && frames.Length > 0)
+            {
+                SpriteFrameVFX.SpawnOneShot(frames, impactPos + new Vector3(0.4f, 0.5f, 0f), 2.3f + lv * 0.15f, 20f, 0f, Color.white, "Player", 42);
+            }
+
+            if (GameFeelManager.Instance != null)
+            {
+                GameFeelManager.Instance.SpawnShockwaveRing(impactPos, GameFeelManager.PaletteVoidViolet, 0.35f, radius * 2.1f, 0.38f);
+                GameFeelManager.Instance.SpawnBurst(impactPos, GameFeelManager.PaletteArcaneCyan, 16, 2.2f, 6.0f, 0.25f, 0.45f);
+                GameFeelManager.Instance.Shake(0.28f, 0.18f);
+            }
+
+            if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX("bombSFX", 1.05f, 1.25f, 0.45f);
+
+            ApplySpellAoEDamage(impactPos, radius, baseDmg, 5.0f, applySlow: false);
+            yield return new WaitForSeconds(0.14f);
+        }
+    }
+
+    #endregion
+
+    #region 7. NEW SPELL: Void Crescent (sprite-sheet 1.png Piercing Shadow Wave)
+
+    private void TickVoidCrescent(float dt, float cdMult)
+    {
+        int lv = upgrades[RoguelikeUpgradeId.VoidCrescent].Level;
+        if (lv <= 0) return;
+
+        float interval = Mathf.Max(1.0f, (2.5f - lv * 0.22f) * cdMult);
+        voidWaveTimer += dt;
+        if (voidWaveTimer < interval) return;
+
+        Transform target = FindNearestDamageable(11f);
+        if (target == null) return;
+
+        voidWaveTimer = 0f;
+        Vector2 baseDir = ((Vector2)(target.position - transform.position)).normalized;
+        int waves = 1 + lv / 2;
+        float baseDmg = 3.8f + lv * 1.8f;
+
+        for (int i = 0; i < waves; i++)
+        {
+            float offset = (i - (waves - 1) * 0.5f) * 22f;
+            Vector2 dir = Quaternion.Euler(0f, 0f, offset) * baseDir;
+            StartCoroutine(VoidCrescentTravelCoroutine(transform.position, dir, baseDmg, 9.5f, 0.85f + lv * 0.08f, 1.9f + lv * 0.18f));
+        }
+    }
+
+    private IEnumerator VoidCrescentTravelCoroutine(Vector3 startPos, Vector2 dir, float baseDmg, float speed, float duration, float scale)
+    {
+        var go = new GameObject("VoidCrescentWave");
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        go.transform.SetPositionAndRotation(startPos, Quaternion.Euler(0f, 0f, angle));
+        go.transform.localScale = Vector3.one * scale;
+
+        Sprite[] frames = SpellVisualLibrary.Instance != null ? SpellVisualLibrary.Instance.voidCrescentFrames : null;
+        if (frames != null && frames.Length > 0)
+        {
+            var anim = go.AddComponent<SpriteFrameVFX>();
+            anim.Play(frames, 28f, loopAnimation: true, destroyWhenDone: false, sortingLayer: "Player", sortingOrder: 38);
+        }
+        else
+        {
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = GameFeelManager.EnsureInstance().GetSoftCircleSprite();
+            sr.color = GameFeelManager.PaletteVoidViolet;
+            sr.sortingLayerName = "Player";
+            sr.sortingOrder = 38;
+        }
+
+        HashSet<int> hitIds = new HashSet<int>();
+        float elapsed = 0f;
+        while (elapsed < duration && go != null)
+        {
+            float dt = Time.deltaTime;
+            elapsed += dt;
+            go.transform.position += (Vector3)(dir * (speed * dt));
+
+            Collider2D[] hits = Physics2D.OverlapCircleAll(go.transform.position, 1.15f);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                IDamageable target = hits[i].GetComponent<IDamageable>() ?? hits[i].GetComponentInParent<IDamageable>();
+                if (target == null || !target.IsAlive) continue;
+                if (!hitIds.Add(target.DamageTransform.gameObject.GetInstanceID())) continue;
+
+                bool isCrit = false;
+                float dmg = character.RollDamage(baseDmg, out isCrit);
+                target.TakeDamage(dmg, dir * 3.8f, isCrit);
+            }
+            yield return null;
+        }
+
+        if (go != null) Destroy(go);
+    }
+
+    #endregion
+
+    #region 8. NEW SPELL: Ice Shatter (Wizard-Attack01_Effect.png Frost Crystals)
+
+    private void TickIceShatter(float dt, float cdMult)
+    {
+        int lv = upgrades[RoguelikeUpgradeId.IceShatter].Level;
+        if (lv <= 0) return;
+
+        float interval = Mathf.Max(1.25f, (3.0f - lv * 0.26f) * cdMult);
+        iceTimer += dt;
+        if (iceTimer < interval) return;
+
+        List<IDamageable> targets = FindRandomDamageables(10f, 1 + lv);
+        if (targets.Count == 0) return;
+
+        iceTimer = 0f;
+        StartCoroutine(CastIceShatter(targets, lv));
+    }
+
+    private IEnumerator CastIceShatter(List<IDamageable> targets, int lv)
+    {
+        float radius = 2.1f + lv * 0.25f;
+        float baseDmg = 3.0f + lv * 1.4f;
+        float slowDuration = 2.5f + lv * 0.45f;
+        Sprite[] frames = SpellVisualLibrary.Instance != null ? SpellVisualLibrary.Instance.iceShatterFrames : null;
+        Color frostCol = new Color(0.45f, 0.90f, 1f, 0.95f);
+
+        for (int i = 0; i < targets.Count; i++)
+        {
+            if (targets[i] == null || !targets[i].IsAlive) continue;
+            Vector3 pos = targets[i].DamageTransform.position;
+
+            if (frames != null && frames.Length > 0)
+            {
+                SpriteFrameVFX.SpawnOneShot(frames, pos, 2.2f + lv * 0.15f, 22f, 0f, Color.white, "Player", 40);
+            }
+
+            if (GameFeelManager.Instance != null)
+            {
+                GameFeelManager.Instance.SpawnShockwaveRing(pos, frostCol, 0.25f, radius * 1.85f, 0.32f);
+                GameFeelManager.Instance.SpawnBurst(pos, frostCol, 12, 1.5f, 4.2f, 0.2f, 0.38f);
+            }
+
+            ApplySpellAoEDamage(pos, radius, baseDmg, 2.5f, applySlow: true, slowDuration: slowDuration);
+            yield return new WaitForSeconds(0.08f);
+        }
+    }
+
+    #endregion
+
+    #region 9. NEW SPELL: Holy Smite (Priest-Attack_effect.png Boss/Elite Buster)
+
+    private void TickHolySmite(float dt, float cdMult)
+    {
+        int lv = upgrades[RoguelikeUpgradeId.HolySmite].Level;
+        if (lv <= 0) return;
+
+        float interval = Mathf.Max(1.2f, (3.1f - lv * 0.28f) * cdMult);
+        smiteTimer += dt;
+        if (smiteTimer < interval) return;
+
+        List<IDamageable> targets = FindStrongestOrRandomDamageables(12f, 1 + lv / 2);
+        if (targets.Count == 0) return;
+
+        smiteTimer = 0f;
+        StartCoroutine(CastHolySmite(targets, lv));
+    }
+
+    private IEnumerator CastHolySmite(List<IDamageable> targets, int lv)
+    {
+        float radius = 1.9f + lv * 0.2f;
+        float baseDmg = 6.5f + lv * 3.0f;
+        Sprite[] frames = SpellVisualLibrary.Instance != null ? SpellVisualLibrary.Instance.holySmiteFrames : null;
+        Color goldCol = new Color(1f, 0.86f, 0.38f, 1f);
+
+        for (int i = 0; i < targets.Count; i++)
+        {
+            if (targets[i] == null || !targets[i].IsAlive) continue;
+            Vector3 pos = targets[i].DamageTransform.position;
+
+            if (frames != null && frames.Length > 0)
+            {
+                SpriteFrameVFX.SpawnOneShot(frames, pos + new Vector3(0f, 0.6f, 0f), 2.5f + lv * 0.15f, 16f, 0f, Color.white, "Player", 42);
+            }
+
+            if (GameFeelManager.Instance != null)
+            {
+                GameFeelManager.Instance.SpawnShockwaveRing(pos, goldCol, 0.25f, radius * 1.9f, 0.34f);
+                GameFeelManager.Instance.SpawnBurst(pos, goldCol, 14, 2f, 5f, 0.22f, 0.4f);
+                GameFeelManager.Instance.Shake(0.22f, 0.14f);
+            }
+
+            ApplySpellAoEDamage(pos, radius, baseDmg, 3.5f, applySlow: false, guaranteedCrit: true);
+            yield return new WaitForSeconds(0.12f);
+        }
+    }
+
+    #endregion
+
+    #region 10. NEW SPELL: Venom Splash (Acid VFX 01 + Acid VFX 02Repeatable)
+
+    private void TickVenomSplash(float dt, float cdMult)
+    {
+        int lv = upgrades[RoguelikeUpgradeId.VenomSplash].Level;
+        if (lv <= 0) return;
+
+        float interval = Mathf.Max(1.15f, (2.8f - lv * 0.24f) * cdMult);
+        venomTimer += dt;
+        if (venomTimer < interval) return;
+
+        List<IDamageable> targets = FindRandomDamageables(10f, 1 + lv);
+        if (targets.Count == 0) return;
+
+        venomTimer = 0f;
+        StartCoroutine(CastVenomSplash(targets, lv));
+    }
+
+    private IEnumerator CastVenomSplash(List<IDamageable> targets, int lv)
+    {
+        float radius = 2.0f + lv * 0.25f;
+        float baseDmg = 3.4f + lv * 1.6f;
+        var lib = SpellVisualLibrary.EnsureInstance();
+        Sprite[] splashFrames = lib.acidSplashFrames;
+        Sprite[] streamFrames = lib.acidStreamFrames;
+        Color toxicCol = new Color(0.42f, 0.96f, 0.34f, 0.95f);
+
+        for (int i = 0; i < targets.Count; i++)
+        {
+            if (targets[i] == null || !targets[i].IsAlive) continue;
+            Vector3 pos = targets[i].DamageTransform.position;
+
+            if (splashFrames != null && splashFrames.Length > 0)
+            {
+                SpriteFrameVFX.SpawnOneShot(splashFrames, pos, 2.3f + lv * 0.16f, 20f, 0f, Color.white, "Player", 40);
+            }
+
+            if (lv >= 3 && streamFrames != null && streamFrames.Length > 0)
+            {
+                Vector2 dir = ((Vector2)(pos - transform.position)).normalized;
+                float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+                Vector3 midPos = Vector3.Lerp(transform.position, pos, 0.55f);
+                SpriteFrameVFX.SpawnOneShot(streamFrames, midPos, 1.9f, 24f, angle, Color.white, "Player", 39);
+            }
+
+            if (GameFeelManager.Instance != null)
+            {
+                GameFeelManager.Instance.SpawnShockwaveRing(pos, toxicCol, 0.25f, radius * 1.85f, 0.32f);
+                GameFeelManager.Instance.SpawnBurst(pos, toxicCol, 12, 1.6f, 4.4f, 0.2f, 0.38f);
+            }
+
+            ApplySpellAoEDamage(pos, radius, baseDmg, 2.2f, applySlow: true, slowDuration: 2.2f + lv * 0.3f);
+            yield return new WaitForSeconds(0.09f);
+        }
+    }
+
+    #endregion
+
     #region Shared Spell VFX & Targeting Helpers
 
     private void SpawnNativeSpellVfx(GameObject prefab, Vector3 pos, float scale, float duration)
@@ -604,14 +905,21 @@ public class RoguelikeSkillManager : MonoBehaviour
         vfx.transform.localScale = Vector3.one * scale;
         if (vfx.TryGetComponent<Thunder>(out var th))
         {
-            th.damage = 0f; // Avoid double hits; RoguelikeSkillManager handles scaled crit/AoE damage
+            th.damage = 0f;
             th.autoDespawn = true;
             th.overrideDuration = duration;
             th.OnSpawnFromPool();
         }
     }
 
-    private void ApplySpellAoEDamage(Vector3 center, float radius, float baseDmg, float knockbackForce, bool applySlow, float slowDuration = 2f)
+    private void ApplySpellAoEDamage(
+        Vector3 center,
+        float radius,
+        float baseDmg,
+        float knockbackForce,
+        bool applySlow,
+        float slowDuration = 2f,
+        bool guaranteedCrit = false)
     {
         Collider2D[] hits = Physics2D.OverlapCircleAll(center, radius);
         HashSet<int> hitIds = new HashSet<int>();
@@ -626,13 +934,19 @@ public class RoguelikeSkillManager : MonoBehaviour
 
             bool isCrit = false;
             float dmg = character.RollDamage(baseDmg, out isCrit);
+            if (guaranteedCrit && !isCrit)
+            {
+                isCrit = true;
+                dmg *= character.critMultiplier;
+            }
+
             Vector2 kb = ((Vector2)target.DamageTransform.position - (Vector2)center).normalized * knockbackForce;
             target.TakeDamage(dmg, kb, isCrit);
 
             if (applySlow)
             {
-                if (hits[i].TryGetComponent<EnemyMelee>(out var melee)) melee.ApplySlow(0.5f, slowDuration);
-                if (hits[i].TryGetComponent<EnemyRange>(out var range)) range.ApplySlow(0.5f, slowDuration);
+                if (hits[i].TryGetComponent<EnemyMelee>(out var melee)) melee.ApplySlow(0.45f, slowDuration);
+                if (hits[i].TryGetComponent<EnemyRange>(out var range)) range.ApplySlow(0.45f, slowDuration);
             }
         }
     }
@@ -675,6 +989,21 @@ public class RoguelikeSkillManager : MonoBehaviour
         }
 
         ShuffleList(list);
+        if (list.Count > count) list.RemoveRange(count, list.Count - count);
+        return list;
+    }
+
+    private List<IDamageable> FindStrongestOrRandomDamageables(float maxRange, int count)
+    {
+        List<IDamageable> list = FindRandomDamageables(maxRange, 16);
+        // Prioritize active bosses first for Holy Smite!
+        list.Sort((a, b) =>
+        {
+            bool aBoss = a is IBoss;
+            bool bBoss = b is IBoss;
+            if (aBoss != bBoss) return bBoss.CompareTo(aBoss);
+            return 0;
+        });
         if (list.Count > count) list.RemoveRange(count, list.Count - count);
         return list;
     }

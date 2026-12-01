@@ -18,6 +18,23 @@ public class LevelupManager : MonoBehaviour
     private int pendingLevelUps;
     private TMP_Text buildSummaryText;
 
+    // Large, readable Medieval Card UI (built automatically at 1920x1080 reference resolution)
+    private GameObject bigCardCanvasGo;
+    private readonly List<CardSlotUI> cardSlots = new List<CardSlotUI>();
+    private TMP_Text headerTitleText;
+
+    private class CardSlotUI
+    {
+        public GameObject Root;
+        public Button Button;
+        public Image FrameImage;
+        public Image IconImage;
+        public TMP_Text CategoryBadgeText;
+        public TMP_Text TitleText;
+        public TMP_Text DescriptionText;
+        public TMP_Text KeyHintText;
+    }
+
     private void Start()
     {
         if (levelUpCanvas != null && !IsOpen)
@@ -26,7 +43,212 @@ public class LevelupManager : MonoBehaviour
         }
 
         skillManager = FindFirstObjectByType<RoguelikeSkillManager>();
+        BuildLargeCardOverlay();
         CreateBuildSummaryHud();
+    }
+
+    private void BuildLargeCardOverlay()
+    {
+        if (bigCardCanvasGo != null) return;
+
+        bigCardCanvasGo = new GameObject("BigLevelUpCardCanvas");
+        bigCardCanvasGo.transform.SetParent(transform, false);
+
+        var canvas = bigCardCanvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 160;
+
+        var scaler = bigCardCanvasGo.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        bigCardCanvasGo.AddComponent<GraphicRaycaster>();
+
+        // Dark translucent backdrop
+        var backdropGo = new GameObject("Backdrop");
+        backdropGo.transform.SetParent(bigCardCanvasGo.transform, false);
+        var bgImg = backdropGo.AddComponent<Image>();
+        bgImg.color = new Color(0.03f, 0.04f, 0.09f, 0.82f);
+        var bgRect = bgImg.rectTransform;
+        bgRect.anchorMin = Vector2.zero;
+        bgRect.anchorMax = Vector2.one;
+        bgRect.offsetMin = Vector2.zero;
+        bgRect.offsetMax = Vector2.zero;
+
+        // Title Banner at Top
+        var titleGo = new GameObject("HeaderTitle");
+        titleGo.transform.SetParent(bigCardCanvasGo.transform, false);
+        headerTitleText = titleGo.AddComponent<TextMeshProUGUI>();
+        headerTitleText.text = "LEVEL UP!  CHOOSE YOUR SPELL OR UPGRADE";
+        headerTitleText.alignment = TextAlignmentOptions.Center;
+        headerTitleText.fontSize = 46f;
+        headerTitleText.fontStyle = FontStyles.Bold;
+        headerTitleText.color = GameFeelManager.PaletteEmberGold;
+        var titleRect = headerTitleText.rectTransform;
+        titleRect.anchorMin = new Vector2(0.5f, 0.87f);
+        titleRect.anchorMax = new Vector2(0.5f, 0.87f);
+        titleRect.sizeDelta = new Vector2(1400f, 90f);
+        titleRect.anchoredPosition = Vector2.zero;
+
+        // Horizontal Row for 3 Large Cards
+        var rowGo = new GameObject("CardRow");
+        rowGo.transform.SetParent(bigCardCanvasGo.transform, false);
+        var rowRect = rowGo.AddComponent<RectTransform>();
+        rowRect.anchorMin = new Vector2(0.5f, 0.46f);
+        rowRect.anchorMax = new Vector2(0.5f, 0.46f);
+        rowRect.sizeDelta = new Vector2(1460f, 580f);
+        rowRect.anchoredPosition = Vector2.zero;
+
+        var layout = rowGo.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = 52f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = false;
+        layout.childControlHeight = false;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+
+        cardSlots.Clear();
+        for (int i = 0; i < 3; i++)
+        {
+            cardSlots.Add(CreateSingleCardSlot(rowGo.transform, i));
+        }
+
+        bigCardCanvasGo.SetActive(false);
+    }
+
+    private CardSlotUI CreateSingleCardSlot(Transform parent, int index)
+    {
+        var cardGo = new GameObject($"UpgradeCard_{index + 1}");
+        cardGo.transform.SetParent(parent, false);
+        var cardRect = cardGo.AddComponent<RectTransform>();
+        cardRect.sizeDelta = new Vector2(440f, 560f);
+
+        var frameImg = cardGo.AddComponent<Image>();
+        Sprite cardSprite = SpellVisualLibrary.Instance != null ? SpellVisualLibrary.Instance.medievalCardFrame : null;
+        if (cardSprite != null)
+        {
+            frameImg.sprite = cardSprite;
+            frameImg.color = Color.white;
+        }
+        else
+        {
+            frameImg.color = new Color(0.18f, 0.13f, 0.09f, 0.96f);
+        }
+
+        var btn = cardGo.AddComponent<Button>();
+        var colors = btn.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1.08f, 1.05f, 0.92f, 1f);
+        colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+        btn.colors = colors;
+
+        // Inner dark parchment panel for ultra-crisp text contrast over wooden card texture
+        var innerGo = new GameObject("InnerPanel");
+        innerGo.transform.SetParent(cardGo.transform, false);
+        var innerImg = innerGo.AddComponent<Image>();
+        innerImg.color = new Color(0.06f, 0.05f, 0.08f, 0.72f);
+        innerImg.raycastTarget = false;
+        var innerRect = innerImg.rectTransform;
+        innerRect.anchorMin = new Vector2(0.09f, 0.08f);
+        innerRect.anchorMax = new Vector2(0.91f, 0.80f);
+        innerRect.offsetMin = Vector2.zero;
+        innerRect.offsetMax = Vector2.zero;
+
+        // Top Badge (Category + Level)
+        var badgeGo = new GameObject("BadgeText");
+        badgeGo.transform.SetParent(innerGo.transform, false);
+        var badgeTxt = badgeGo.AddComponent<TextMeshProUGUI>();
+        badgeTxt.alignment = TextAlignmentOptions.Center;
+        badgeTxt.fontSize = 23f;
+        badgeTxt.fontStyle = FontStyles.Bold;
+        badgeTxt.raycastTarget = false;
+        var badgeRect = badgeTxt.rectTransform;
+        badgeRect.anchorMin = new Vector2(0.05f, 0.84f);
+        badgeRect.anchorMax = new Vector2(0.95f, 0.97f);
+        badgeRect.offsetMin = Vector2.zero;
+        badgeRect.offsetMax = Vector2.zero;
+
+        // Skill Icon Frame + Icon
+        var iconBgGo = new GameObject("IconFrame");
+        iconBgGo.transform.SetParent(innerGo.transform, false);
+        var iconBgImg = iconBgGo.AddComponent<Image>();
+        iconBgImg.color = new Color(0.03f, 0.04f, 0.08f, 0.85f);
+        iconBgImg.raycastTarget = false;
+        var iconBgRect = iconBgImg.rectTransform;
+        iconBgRect.anchorMin = new Vector2(0.5f, 0.65f);
+        iconBgRect.anchorMax = new Vector2(0.5f, 0.65f);
+        iconBgRect.sizeDelta = new Vector2(118f, 118f);
+        iconBgRect.anchoredPosition = Vector2.zero;
+
+        var iconGo = new GameObject("Icon");
+        iconGo.transform.SetParent(iconBgGo.transform, false);
+        var iconImg = iconGo.AddComponent<Image>();
+        iconImg.preserveAspect = true;
+        iconImg.raycastTarget = false;
+        var iconRect = iconImg.rectTransform;
+        iconRect.anchorMin = new Vector2(0.1f, 0.1f);
+        iconRect.anchorMax = new Vector2(0.9f, 0.9f);
+        iconRect.offsetMin = Vector2.zero;
+        iconRect.offsetMax = Vector2.zero;
+
+        // Title
+        var titleGo = new GameObject("TitleText");
+        titleGo.transform.SetParent(innerGo.transform, false);
+        var titleTxt = titleGo.AddComponent<TextMeshProUGUI>();
+        titleTxt.alignment = TextAlignmentOptions.Center;
+        titleTxt.fontSize = 31f;
+        titleTxt.fontStyle = FontStyles.Bold;
+        titleTxt.textWrappingMode = TextWrappingModes.Normal;
+        titleTxt.raycastTarget = false;
+        var titleRect = titleTxt.rectTransform;
+        titleRect.anchorMin = new Vector2(0.05f, 0.37f);
+        titleRect.anchorMax = new Vector2(0.95f, 0.50f);
+        titleRect.offsetMin = Vector2.zero;
+        titleRect.offsetMax = Vector2.zero;
+
+        // Description
+        var descGo = new GameObject("DescText");
+        descGo.transform.SetParent(innerGo.transform, false);
+        var descTxt = descGo.AddComponent<TextMeshProUGUI>();
+        descTxt.alignment = TextAlignmentOptions.Top;
+        descTxt.fontSize = 23f;
+        descTxt.color = new Color(0.93f, 0.95f, 1f, 1f);
+        descTxt.textWrappingMode = TextWrappingModes.Normal;
+        descTxt.raycastTarget = false;
+        var descRect = descTxt.rectTransform;
+        descRect.anchorMin = new Vector2(0.07f, 0.13f);
+        descRect.anchorMax = new Vector2(0.93f, 0.36f);
+        descRect.offsetMin = Vector2.zero;
+        descRect.offsetMax = Vector2.zero;
+
+        // Bottom Key Hint
+        var hintGo = new GameObject("KeyHint");
+        hintGo.transform.SetParent(innerGo.transform, false);
+        var hintTxt = hintGo.AddComponent<TextMeshProUGUI>();
+        hintTxt.alignment = TextAlignmentOptions.Center;
+        hintTxt.fontSize = 20f;
+        hintTxt.fontStyle = FontStyles.Bold;
+        hintTxt.color = new Color(1f, 0.85f, 0.42f, 0.95f);
+        hintTxt.text = $"[ PRESS {index + 1} OR CLICK ]";
+        hintTxt.raycastTarget = false;
+        var hintRect = hintTxt.rectTransform;
+        hintRect.anchorMin = new Vector2(0.05f, 0.02f);
+        hintRect.anchorMax = new Vector2(0.95f, 0.11f);
+        hintRect.offsetMin = Vector2.zero;
+        hintRect.offsetMax = Vector2.zero;
+
+        return new CardSlotUI
+        {
+            Root = cardGo,
+            Button = btn,
+            FrameImage = frameImg,
+            IconImage = iconImg,
+            CategoryBadgeText = badgeTxt,
+            TitleText = titleTxt,
+            DescriptionText = descTxt,
+            KeyHintText = hintTxt
+        };
     }
 
     private void CreateBuildSummaryHud()
@@ -47,15 +269,15 @@ public class LevelupManager : MonoBehaviour
         buildSummaryText = textGo.AddComponent<TextMeshProUGUI>();
         buildSummaryText.alignment = TextAlignmentOptions.BottomLeft;
         buildSummaryText.fontSize = 19f;
-        buildSummaryText.color = new Color(0.92f, 0.96f, 1f, 0.88f);
+        buildSummaryText.color = new Color(0.92f, 0.96f, 1f, 0.9f);
         buildSummaryText.raycastTarget = false;
 
         var rect = buildSummaryText.rectTransform;
         rect.anchorMin = new Vector2(0f, 0f);
         rect.anchorMax = new Vector2(0f, 0f);
         rect.pivot = new Vector2(0f, 0f);
-        rect.anchoredPosition = new Vector2(20f, 20f);
-        rect.sizeDelta = new Vector2(600f, 190f);
+        rect.anchoredPosition = new Vector2(20f, 18f);
+        rect.sizeDelta = new Vector2(760f, 190f);
 
         RefreshBuildSummary();
     }
@@ -64,7 +286,6 @@ public class LevelupManager : MonoBehaviour
     {
         if (!IsOpen) return;
 
-        // Keyboard quick-pick shortcuts (1 / 2 / 3)
         if (Input.GetKeyDown(KeyCode.Alpha1) && currentChoices.Count >= 1) SelectChoice(0);
         else if (Input.GetKeyDown(KeyCode.Alpha2) && currentChoices.Count >= 2) SelectChoice(1);
         else if (Input.GetKeyDown(KeyCode.Alpha3) && currentChoices.Count >= 3) SelectChoice(2);
@@ -76,10 +297,9 @@ public class LevelupManager : MonoBehaviour
         {
             skillManager = FindFirstObjectByType<RoguelikeSkillManager>();
         }
-        if (skillManager == null || levelUpCanvas == null || skillButtons == null || skillButtons.Length == 0)
-        {
-            return;
-        }
+        if (skillManager == null) return;
+
+        if (bigCardCanvasGo == null) BuildLargeCardOverlay();
 
         if (IsOpen)
         {
@@ -92,8 +312,7 @@ public class LevelupManager : MonoBehaviour
 
     private void OpenNextSelection()
     {
-        int cardCount = Mathf.Min(3, skillButtons.Length);
-        List<RoguelikeUpgradeData> picks = skillManager.GetRandomChoices(cardCount);
+        List<RoguelikeUpgradeData> picks = skillManager.GetRandomChoices(3);
         if (picks.Count == 0)
         {
             ClosePanel();
@@ -105,52 +324,61 @@ public class LevelupManager : MonoBehaviour
 
         IsOpen = true;
         if (!gameObject.activeSelf) gameObject.SetActive(true);
-        levelUpCanvas.SetActive(true);
-
-        // Ensure LevelUp Canvas renders cleanly above HUD overlays
-        if (levelUpCanvas.TryGetComponent<Canvas>(out var lvlCanvas))
-        {
-            lvlCanvas.overrideSorting = true;
-            lvlCanvas.sortingOrder = 140;
-        }
+        if (levelUpCanvas != null) levelUpCanvas.SetActive(false); // Hide tiny legacy cards
+        bigCardCanvasGo.SetActive(true);
 
         GameFeelManager.EnsureInstance().SetLevelUpPaused(true);
 
-        for (int i = 0; i < skillButtons.Length; i++)
+        var lib = SpellVisualLibrary.EnsureInstance();
+        Sprite cardFrame = lib != null ? lib.medievalCardFrame : null;
+
+        for (int i = 0; i < cardSlots.Count; i++)
         {
+            var slot = cardSlots[i];
             if (i < picks.Count)
             {
                 RoguelikeUpgradeData choice = picks[i];
                 int capturedIndex = i;
 
-                skillButtons[i].gameObject.SetActive(true);
-                skillButtons[i].interactable = true;
-                skillButtons[i].onClick.RemoveAllListeners();
-                skillButtons[i].onClick.AddListener(() => SelectChoice(capturedIndex));
+                slot.Root.SetActive(true);
+                slot.Button.interactable = true;
+                slot.Button.onClick.RemoveAllListeners();
+                slot.Button.onClick.AddListener(() => SelectChoice(capturedIndex));
 
-                if (skillTexts != null && i < skillTexts.Length && skillTexts[i] != null)
+                if (cardFrame != null)
                 {
-                    skillTexts[i].textWrappingMode = TextWrappingModes.Normal;
-                    skillTexts[i].enableAutoSizing = true;
-                    skillTexts[i].fontSizeMin = 14f;
-                    skillTexts[i].fontSizeMax = 28f;
-
-                    string hex = ColorUtility.ToHtmlStringRGB(choice.AccentColor);
-                    string badge = choice.Level == 0
-                        ? "<color=#FFD166>[NEW]</color>"
-                        : $"<color=#64F07A>LV {choice.Level} -> {choice.Level + 1}</color>";
-
-                    skillTexts[i].text =
-                        $"<size=78%>[{i + 1}] {choice.Category}</size>  {badge}\n" +
-                        $"<b><color=#{hex}><size=118%>{choice.Name}</size></color></b>\n" +
-                        $"<size=84%>{choice.GetNextDescription()}</size>";
+                    slot.FrameImage.sprite = cardFrame;
+                    slot.FrameImage.color = Color.white;
                 }
 
-                StartCoroutine(PopCardIn(skillButtons[i].transform, i * 0.055f));
+                Sprite icon = lib != null ? lib.GetIconForUpgrade(choice.Id) : null;
+                if (icon != null)
+                {
+                    slot.IconImage.enabled = true;
+                    slot.IconImage.sprite = icon;
+                    slot.IconImage.color = Color.white;
+                }
+                else
+                {
+                    slot.IconImage.enabled = true;
+                    slot.IconImage.sprite = GameFeelManager.EnsureInstance().GetSoftCircleSprite();
+                    slot.IconImage.color = choice.AccentColor;
+                }
+
+                string badge = choice.Level == 0
+                    ? "<color=#FFD166>[ NEW ]</color>"
+                    : $"<color=#64F07A>LV {choice.Level}  ->  LV {choice.Level + 1}</color>";
+
+                slot.CategoryBadgeText.text = $"{choice.Category}   •   {badge}";
+                slot.TitleText.text = choice.Name;
+                slot.TitleText.color = choice.AccentColor;
+                slot.DescriptionText.text = choice.GetNextDescription();
+
+                StartCoroutine(PopCardIn(slot.Root.transform, i * 0.06f));
             }
             else
             {
-                skillButtons[i].gameObject.SetActive(false);
+                slot.Root.SetActive(false);
             }
         }
     }
@@ -158,15 +386,14 @@ public class LevelupManager : MonoBehaviour
     private IEnumerator PopCardIn(Transform cardTransform, float delay)
     {
         if (cardTransform == null) yield break;
-        Vector3 targetScale = Vector3.one;
         cardTransform.localScale = Vector3.zero;
         if (delay > 0f) yield return new WaitForSecondsRealtime(delay);
 
-        yield return Ease.Tween(0.24f, t =>
+        yield return Ease.Tween(0.26f, t =>
         {
             if (cardTransform != null)
             {
-                cardTransform.localScale = targetScale * t;
+                cardTransform.localScale = Vector3.one * t;
             }
         }, Ease.OutBack, unscaled: true);
     }
@@ -200,10 +427,8 @@ public class LevelupManager : MonoBehaviour
     {
         IsOpen = false;
         currentChoices.Clear();
-        if (levelUpCanvas != null)
-        {
-            levelUpCanvas.SetActive(false);
-        }
+        if (bigCardCanvasGo != null) bigCardCanvasGo.SetActive(false);
+        if (levelUpCanvas != null) levelUpCanvas.SetActive(false);
         if (GameFeelManager.Instance != null)
         {
             GameFeelManager.Instance.SetLevelUpPaused(false);

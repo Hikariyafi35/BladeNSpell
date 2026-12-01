@@ -346,14 +346,24 @@ public abstract class BossBase : MonoBehaviour, IBoss, IDamageable
 
         if (gameManager != null)
         {
-            gameManager.OnBossDeath();
+            gameManager.OnBossDeath(this);
         }
         else if (GamaManager.Instance != null)
         {
-            GamaManager.Instance.OnBossDeath();
+            GamaManager.Instance.OnBossDeath(this);
         }
 
         Destroy(gameObject, 1.35f);
+    }
+
+    public void ForceEnterPhaseTwo(string customBanner = null)
+    {
+        if (isPhaseTwo || isDead) return;
+        OnEnterPhaseTwo();
+        if (!string.IsNullOrEmpty(customBanner) && GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.ShowBanner(customBanner, bossThemeColor, 1.6f);
+        }
     }
 
     protected virtual void OnBossCleanup() { }

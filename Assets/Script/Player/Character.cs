@@ -9,7 +9,7 @@ public class Character : MonoBehaviour
     [SerializeField] public int currentHealth = 30;
     [SerializeField] public int maxHealth = 30;
     [SerializeField] public int currentExp = 0;
-    [SerializeField] public int maxExp = 40;
+    [SerializeField] public int maxExp = 24;
     [SerializeField] private Image expBar;
     [SerializeField] public int currentWave = 1;
     [SerializeField] private TMP_Text waveText;
@@ -26,14 +26,15 @@ public class Character : MonoBehaviour
     public float damageMultiplier = 1f;
     public float cooldownMultiplier = 1f;
     public float moveSpeedMultiplier = 1f;
-    public float pickupRadius = 2.6f;
+    public float pickupRadius = 2.8f;
     public float critChance = 0.12f;
     public float critMultiplier = 1.75f;
     public float hpRegenPerSecond = 0f;
     public float shieldRegenInterval = 0f;
 
-    [Header("Boss Cadence")]
-    [SerializeField] private int levelsPerBoss = 3;
+    [Header("Progression Cadence")]
+    [SerializeField] private int levelsPerSkillChoice = 1;
+    [SerializeField] private int levelsPerBoss = 10;
 
     private float displayedExpFill;
     private float hpRegenBuffer;
@@ -45,9 +46,9 @@ public class Character : MonoBehaviour
         if (maxHealth < 20) maxHealth = 30;
         if (currentHealth <= 0 || currentHealth > maxHealth) currentHealth = maxHealth;
 
-        // Snappy Vampire Survivors early curve (first level-up in ~3 kills / ~6-8 seconds!)
+        // Fast, rewarding XP curve tuned for 5-level spell card cadence
         currentExp = 0;
-        maxExp = 30;
+        maxExp = 24;
         displayedExpFill = 0f;
         if (expBar != null) expBar.fillAmount = 0f;
 
@@ -68,7 +69,6 @@ public class Character : MonoBehaviour
 
     private void Update()
     {
-        // Smooth animated EXP bar (never snaps)
         if (expBar != null && maxExp > 0)
         {
             float targetFill = Mathf.Clamp01((float)currentExp / maxExp);
@@ -76,7 +76,6 @@ public class Character : MonoBehaviour
             expBar.fillAmount = displayedExpFill;
         }
 
-        // Passive HP regeneration from roguelike upgrades
         if (hpRegenPerSecond > 0f && currentHealth > 0 && currentHealth < maxHealth)
         {
             hpRegenBuffer += hpRegenPerSecond * Time.deltaTime;
@@ -88,7 +87,6 @@ public class Character : MonoBehaviour
             }
         }
 
-        // Passive Aegis Shield regeneration
         if (shieldRegenInterval > 0f && currentShield < maxShield && currentHealth > 0)
         {
             shieldRegenTimer += Time.deltaTime;
@@ -98,6 +96,20 @@ public class Character : MonoBehaviour
                 AddShield(2);
             }
         }
+    }
+
+    public int GetNextBossLevel()
+    {
+        int step = Mathf.Max(1, levelsPerBoss);
+        int next = ((currentLevel / step) + 1) * step;
+        return next;
+    }
+
+    public int GetNextCardLevel()
+    {
+        int step = Mathf.Max(1, levelsPerSkillChoice);
+        int next = ((currentLevel / step) + 1) * step;
+        return next;
     }
 
     public float RollDamage(float baseDamage, out bool isCrit)
@@ -113,7 +125,7 @@ public class Character : MonoBehaviour
         if (amount <= 0) return;
         currentExp += amount;
 
-        if (currentExp >= maxExp)
+        while (currentExp >= maxExp)
         {
             currentExp -= maxExp;
             LevelUp();
@@ -123,21 +135,21 @@ public class Character : MonoBehaviour
     private void LevelUp()
     {
         currentLevel++;
-        maxHealth += 5;
+        maxHealth += 4;
         if (healthbar != null)
         {
-            healthbar.AddHealth(5);
+            healthbar.AddHealth(4);
         }
 
-        // Smooth Vampire Survivors scaling curve (keeps upgrades frequent and exciting)
-        maxExp = Mathf.RoundToInt(maxExp * 1.24f + 12);
+        // Smooth scaling curve so reaching Level 5, 10, 15 feels energetic
+        maxExp = Mathf.RoundToInt(maxExp * 1.15f + 7);
         currentWave++;
 
         UpdateWaveText();
 
         if (AudioManager.Instance != null)
         {
-            AudioManager.Instance.PlaySFX("lvl up", 0.98f, 1.04f, 1f);
+            AudioManager.Instance.PlaySFX("lvl up", 0.98f, 1.06f, 0.95f);
         }
 
         if (GameFeelManager.Instance != null)
@@ -150,19 +162,24 @@ public class Character : MonoBehaviour
             enemySpawner.SetWave(currentWave);
         }
 
-        // Trigger Roguelike Upgrade Selection UI (auto-find even if scene object started inactive)
-        if (levelupManager == null)
+        // Show Roguelike Spell/Upgrade Card Selection on every level up (default levelsPerSkillChoice = 1)
+        int cardInterval = Mathf.Max(1, levelsPerSkillChoice);
+        if (currentLevel % cardInterval == 0)
         {
-            levelupManager = FindFirstObjectByType<LevelupManager>(FindObjectsInactive.Include);
-        }
-        if (levelupManager != null)
-        {
-            if (!levelupManager.gameObject.activeSelf) levelupManager.gameObject.SetActive(true);
-            levelupManager.ShowLevelUpCanvas();
+            if (levelupManager == null)
+            {
+                levelupManager = FindFirstObjectByType<LevelupManager>(FindObjectsInactive.Include);
+            }
+            if (levelupManager != null)
+            {
+                if (!levelupManager.gameObject.activeSelf) levelupManager.gameObject.SetActive(true);
+                levelupManager.ShowLevelUpCanvas();
+            }
         }
 
-        // Spawn next boss on boss cadence (cycles cleanly through ALL bosses including unused ones!)
-        if (currentWave % Mathf.Max(2, levelsPerBoss) == 0 && gamaManager != null && !gamaManager.IsBossActive)
+        // Summon next boss every 10 levels (Level 10, 20, 30, ...)
+        int bossInterval = Mathf.Max(1, levelsPerBoss);
+        if (currentLevel % bossInterval == 0 && gamaManager != null && !gamaManager.IsBossActive)
         {
             SummonNextBoss();
         }
@@ -184,7 +201,6 @@ public class Character : MonoBehaviour
         GameObject chosenBoss;
         if (bossesSpawnedCount < validBosses.Count)
         {
-            // First loop introduces every unique boss in order!
             chosenBoss = validBosses[bossesSpawnedCount];
         }
         else
@@ -209,7 +225,7 @@ public class Character : MonoBehaviour
     {
         if (waveText != null)
         {
-            waveText.text = currentWave.ToString();
+            waveText.text = currentLevel.ToString();
         }
     }
 
@@ -218,10 +234,7 @@ public class Character : MonoBehaviour
         if (shieldAmount <= 0) return;
         currentShield = Mathf.Min(maxShield, currentShield + shieldAmount);
 
-        if (healthbar != null)
-        {
-            healthbar.UpdateShieldBar();
-        }
+        if (healthbar != null) healthbar.UpdateShieldBar();
         if (GameFeelManager.Instance != null)
         {
             GameFeelManager.Instance.SpawnShockwaveRing(transform.position, GameFeelManager.PaletteArcaneCyan, 0.3f, 1.5f, 0.25f);
@@ -231,9 +244,6 @@ public class Character : MonoBehaviour
     public void ReduceShield(int amount)
     {
         currentShield = Mathf.Max(0, currentShield - amount);
-        if (healthbar != null)
-        {
-            healthbar.UpdateShieldBar();
-        }
+        if (healthbar != null) healthbar.UpdateShieldBar();
     }
 }

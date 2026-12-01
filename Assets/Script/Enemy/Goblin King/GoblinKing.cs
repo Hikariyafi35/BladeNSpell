@@ -162,6 +162,10 @@ public class GoblinKing : BossBase
         {
             GameFeelManager.Instance.SpawnShockwaveRing(transform.position, GameFeelManager.PaletteEmerald, 0.3f, 3.2f, 0.5f);
             GameFeelManager.Instance.SpawnBurst(transform.position, GameFeelManager.PaletteEmerald, 16, 1.5f, 3.8f, 0.2f, 0.55f);
+            if (SpellVisualLibrary.Instance != null)
+            {
+                SpellVisualLibrary.Instance.PlayHealEffectOn(transform, 2.4f);
+            }
         }
 
         yield return new WaitForSeconds(1.2f);

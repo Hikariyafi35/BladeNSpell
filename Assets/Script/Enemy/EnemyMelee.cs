@@ -24,6 +24,8 @@ public class EnemyMelee : MonoBehaviour, IDamageable, IPoolable
     private float lastFlipTime = -10f;
     private float baseMoveSpeed;
     private float baseMaxHealth;
+    private int baseDamageCaused;
+    private int baseScore;
     private Vector3 baseLocalScale;
     private bool isDead;
     private Vector2 knockbackVelocity;
@@ -46,6 +48,8 @@ public class EnemyMelee : MonoBehaviour, IDamageable, IPoolable
 
         baseMoveSpeed = moveSpeed > 0.1f ? moveSpeed : 2.4f;
         baseMaxHealth = maxHealth > 0.5f ? maxHealth : 5f;
+        baseDamageCaused = damageCaused > 0 ? damageCaused : 2;
+        baseScore = score > 0 ? score : 10;
         baseLocalScale = transform.localScale;
     }
 
@@ -94,6 +98,8 @@ public class EnemyMelee : MonoBehaviour, IDamageable, IPoolable
         moveSpeed = baseMoveSpeed;
         maxHealth = baseMaxHealth;
         health = maxHealth;
+        damageCaused = baseDamageCaused;
+        score = baseScore;
         knockbackVelocity = Vector2.zero;
         slowMultiplier = 1f;
         slowTimer = 0f;
@@ -128,11 +134,17 @@ public class EnemyMelee : MonoBehaviour, IDamageable, IPoolable
     public void ApplyWaveScaling(int wave)
     {
         int w = Mathf.Max(1, wave);
-        float hpScale = 1f + (w - 1) * 0.22f;
-        float speedScale = Mathf.Min(1.65f, 1f + (w - 1) * 0.04f);
+        float delta = w - 1;
+        // Progressive wave scaling: enemies grow noticeably tougher, faster, and deadlier!
+        float hpScale = 1f + delta * 0.30f + delta * delta * 0.022f;
+        float dmgScale = 1f + delta * 0.18f;
+        float speedScale = Mathf.Min(1.85f, 1f + delta * 0.055f);
+
         maxHealth = baseMaxHealth * hpScale;
         health = maxHealth;
+        damageCaused = Mathf.Max(1, Mathf.RoundToInt(baseDamageCaused * dmgScale));
         moveSpeed = baseMoveSpeed * speedScale;
+        score = Mathf.RoundToInt(baseScore * (1f + delta * 0.25f));
     }
 
     public void ApplySlow(float multiplier, float duration)

@@ -28,6 +28,9 @@ public class EnemyRange : MonoBehaviour, IDamageable, IPoolable
     private float nextFireTime;
     private float baseMoveSpeed;
     private float baseMaxHealth;
+    private int baseDamageCaused;
+    private int baseScore;
+    private float baseFireRate;
     private Vector3 baseLocalScale;
     private bool isDead;
     private bool inShootingRange;
@@ -50,6 +53,9 @@ public class EnemyRange : MonoBehaviour, IDamageable, IPoolable
 
         baseMoveSpeed = moveSpeed > 0.1f ? moveSpeed : 2.2f;
         baseMaxHealth = maxHealth > 0.5f ? maxHealth : 4f;
+        baseDamageCaused = damageCaused > 0 ? damageCaused : 2;
+        baseScore = score > 0 ? score : 15;
+        baseFireRate = fireRate > 0.2f ? fireRate : 1.8f;
         baseLocalScale = transform.localScale;
     }
 
@@ -99,6 +105,9 @@ public class EnemyRange : MonoBehaviour, IDamageable, IPoolable
         moveSpeed = baseMoveSpeed;
         maxHealth = baseMaxHealth;
         health = maxHealth;
+        damageCaused = baseDamageCaused;
+        score = baseScore;
+        fireRate = baseFireRate;
         knockbackVelocity = Vector2.zero;
         slowMultiplier = 1f;
         slowTimer = 0f;
@@ -134,9 +143,17 @@ public class EnemyRange : MonoBehaviour, IDamageable, IPoolable
     public void ApplyWaveScaling(int wave)
     {
         int w = Mathf.Max(1, wave);
-        maxHealth = baseMaxHealth * (1f + (w - 1) * 0.2f);
+        float delta = w - 1;
+        float hpScale = 1f + delta * 0.28f + delta * delta * 0.02f;
+        float dmgScale = 1f + delta * 0.18f;
+        float speedScale = Mathf.Min(1.75f, 1f + delta * 0.045f);
+
+        maxHealth = baseMaxHealth * hpScale;
         health = maxHealth;
-        moveSpeed = baseMoveSpeed * Mathf.Min(1.5f, 1f + (w - 1) * 0.03f);
+        damageCaused = Mathf.Max(1, Mathf.RoundToInt(baseDamageCaused * dmgScale));
+        moveSpeed = baseMoveSpeed * speedScale;
+        fireRate = Mathf.Max(0.55f, baseFireRate / (1f + delta * 0.09f));
+        score = Mathf.RoundToInt(baseScore * (1f + delta * 0.25f));
     }
 
     public void ApplySlow(float multiplier, float duration)

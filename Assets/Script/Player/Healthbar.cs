@@ -204,6 +204,10 @@ public class Healthbar : MonoBehaviour
         {
             GameFeelManager.Instance.SpawnHealNumber(transform.position, gained);
             GameFeelManager.Instance.SpawnPickupBurst(transform.position, GameFeelManager.PaletteEmerald);
+            if (SpellVisualLibrary.Instance != null)
+            {
+                SpellVisualLibrary.Instance.PlayHealEffectOn(transform, 1.85f);
+            }
         }
 
         UpdateHealthBar();

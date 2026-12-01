@@ -187,11 +187,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 364
-        width: 37
-        height: 8
+        y: 352
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -208,12 +208,12 @@ TextureImporter:
       name: Acid VFX 02Repeatable_1
       rect:
         serializedVersion: 2
-        x: 43
-        y: 361
-        width: 13
-        height: 13
+        x: 0
+        y: 320
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -231,11 +231,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 329
+        y: 288
         width: 56
-        height: 11
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -253,11 +253,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 298
-        width: 38
-        height: 9
+        y: 256
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -275,11 +275,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 265
-        width: 45
-        height: 13
+        y: 224
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -297,11 +297,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 235
-        width: 49
-        height: 11
+        y: 192
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -318,12 +318,12 @@ TextureImporter:
       name: Acid VFX 02Repeatable_6
       rect:
         serializedVersion: 2
-        x: 34
-        y: 230
-        width: 8
-        height: 7
+        x: 0
+        y: 160
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -341,11 +341,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 198
-        width: 42
-        height: 14
+        y: 128
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -362,12 +362,12 @@ TextureImporter:
       name: Acid VFX 02Repeatable_8
       rect:
         serializedVersion: 2
-        x: 38
-        y: 205
-        width: 12
-        height: 9
+        x: 0
+        y: 96
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -385,11 +385,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 172
-        width: 45
-        height: 9
+        y: 64
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -406,12 +406,12 @@ TextureImporter:
       name: Acid VFX 02Repeatable_10
       rect:
         serializedVersion: 2
-        x: 44
-        y: 171
-        width: 7
-        height: 10
+        x: 0
+        y: 32
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -429,11 +429,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 139
-        width: 51
-        height: 13
+        y: 0
+        width: 56
+        height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -446,187 +446,11 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Repeatable_12
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 109
-        width: 55
-        height: 13
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 89da2f0083f0d37a0800000000000000
-      internalID: -6395939162587746920
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Repeatable_13
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 76
-        width: 43
-        height: 9
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 98bb17f7fbb808660800000000000000
-      internalID: 7386057043480787849
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Repeatable_14
-      rect:
-        serializedVersion: 2
-        x: 39
-        y: 77
-        width: 17
-        height: 14
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 7ed37b1ebd83ec500800000000000000
-      internalID: 418334332427910631
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Repeatable_15
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 43
-        width: 46
-        height: 10
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 658ede12361736d70800000000000000
-      internalID: 9035189948020287574
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Repeatable_16
-      rect:
-        serializedVersion: 2
-        x: 41
-        y: 46
-        width: 7
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 4316e73e7923d1410800000000000000
-      internalID: 1449370283021328692
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Repeatable_17
-      rect:
-        serializedVersion: 2
-        x: 45
-        y: 42
-        width: 11
-        height: 16
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 5e8248e67dfbedb60800000000000000
-      internalID: 7772860938881083621
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Repeatable_18
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 10
-        width: 47
-        height: 10
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: cff6946db91154110800000000000000
-      internalID: 1244420233050550268
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Acid VFX 02Repeatable_19
-      rect:
-        serializedVersion: 2
-        x: 44
-        y: 9
-        width: 12
-        height: 15
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 61c375e6c54cfa260800000000000000
-      internalID: 7111118237908548630
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
     outline: []
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 2985f1ddaf0f9434f96eafb6b9503699
     internalID: 0
     vertices: []
     indices: 
@@ -634,20 +458,14 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries: []
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":12.0},"gridSpriteSize":{"x":56.0,"y":32.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
       Acid VFX 02Repeatable_0: -1381397242302438746
       Acid VFX 02Repeatable_1: -7314431038255050661
       Acid VFX 02Repeatable_10: 2080504935821724323
       Acid VFX 02Repeatable_11: -4192719530506340063
-      Acid VFX 02Repeatable_12: -6395939162587746920
-      Acid VFX 02Repeatable_13: 7386057043480787849
-      Acid VFX 02Repeatable_14: 418334332427910631
-      Acid VFX 02Repeatable_15: 9035189948020287574
-      Acid VFX 02Repeatable_16: 1449370283021328692
-      Acid VFX 02Repeatable_17: 7772860938881083621
-      Acid VFX 02Repeatable_18: 1244420233050550268
-      Acid VFX 02Repeatable_19: 7111118237908548630
       Acid VFX 02Repeatable_2: 7582269903404874185
       Acid VFX 02Repeatable_3: -6418873239251538312
       Acid VFX 02Repeatable_4: 7195018325036658250

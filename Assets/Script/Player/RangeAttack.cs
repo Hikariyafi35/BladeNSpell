@@ -7,7 +7,7 @@ public class RangeAttack : MonoBehaviour
     public GameObject weaponObject;
     public GameObject bulletPrefab;
     public Transform firePoint;
-    public float bulletSpeed = 13f;
+    public float bulletSpeed = 13.5f;
     public AudioClip shootSFX;
 
     [SerializeField] private float manualFireCooldown = 0.25f;
@@ -16,6 +16,7 @@ public class RangeAttack : MonoBehaviour
     private float nextManualFireTime;
     private AudioSource audioSource;
     private Character character;
+    private RoguelikeSkillManager skillManager;
 
     private void Start()
     {
@@ -28,6 +29,7 @@ public class RangeAttack : MonoBehaviour
         if (player != null)
         {
             character = player.GetComponent<Character>();
+            skillManager = player.GetComponent<RoguelikeSkillManager>();
         }
     }
 
@@ -77,12 +79,15 @@ public class RangeAttack : MonoBehaviour
             if (Time.time < nextManualFireTime || bulletPrefab == null || firePoint == null) return;
             nextManualFireTime = Time.time + manualFireCooldown;
 
+            if (skillManager == null && player != null) skillManager = player.GetComponent<RoguelikeSkillManager>();
+            int arrowLv = skillManager != null ? skillManager.MagicArrowLevel : 1;
+
             Vector2 fireDirection = weaponObject != null ? (Vector2)weaponObject.transform.right : Vector2.right;
-            FirePooledArrow(firePoint.position, fireDirection, 2.5f, 1);
+            FirePooledArrow(firePoint.position, fireDirection, 2.5f + arrowLv * 0.8f, 1 + arrowLv / 2, arrowLv);
         }
     }
 
-    public void FirePooledArrow(Vector3 spawnPos, Vector2 direction, float baseDamage, int pierceCount)
+    public void FirePooledArrow(Vector3 spawnPos, Vector2 direction, float baseDamage, int pierceCount, int arrowLevel = 1)
     {
         if (bulletPrefab == null) return;
 
@@ -95,7 +100,7 @@ public class RangeAttack : MonoBehaviour
 
         if (bullet.TryGetComponent<ProjectilePlayer>(out var proj))
         {
-            proj.Launch(direction, bulletSpeed, baseDamage, pierceCount, character);
+            proj.Launch(direction, bulletSpeed, baseDamage, pierceCount, character, arrowLevel);
         }
         else if (bullet.TryGetComponent<Rigidbody2D>(out var rb))
         {

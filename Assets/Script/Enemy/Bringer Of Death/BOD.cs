@@ -2,11 +2,11 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Bringer Of Death — Grim Reaper Boss (previously unused in boss rotation & broken).
+/// Bringer Of Death — Grim Reaper Boss (overhauled to match the 65-frame spritesheet!).
 /// Moveset:
-/// 1. Void Spell Pillars: sequential delayed dark strike circles around the player
-/// 2. Shadow Step + Scythe Cleave: teleports at a fair flanking offset with portal telegraph, then cleaves
-/// 3. Soul Orb Ring (Phase 2): expands ghostly void orbs outward while pressuring the player
+/// 1. Void Hand Pillars (Cast anim + rows 7-8 giant shadow hand descending from purple sky portal!)
+/// 2. Shadow Step + Scythe Cleave (Attack anim + Void Crescent slash wave!)
+/// 3. Astral Void Ring (Phase 2 cosmic meteors / soul orbs!)
 /// </summary>
 public class BOD : BossBase
 {
@@ -25,7 +25,8 @@ public class BOD : BossBase
         bossThemeColor = GameFeelManager.PaletteVoidViolet;
         phaseTwoTint = new Color(0.85f, 0.52f, 1f, 1f);
         contactDamage = 4;
-        if (maxHealth < 85f) maxHealth = 95f;
+        if (maxHealth < 90f) maxHealth = 105f;
+        spriteFacesLeftByDefault = true;
         base.Awake();
     }
 
@@ -44,7 +45,7 @@ public class BOD : BossBase
             }
 
             isPerformingAction = false;
-            yield return new WaitForSeconds(isPhaseTwo ? 1.15f : 1.75f);
+            yield return new WaitForSeconds(isPhaseTwo ? 1.1f : 1.7f);
             if (isDead || player == null) yield break;
 
             int move = step % 3;
@@ -52,7 +53,7 @@ public class BOD : BossBase
 
             if (move == 0)
             {
-                yield return VoidPillarsBarrage();
+                yield return VoidHandPillarsBarrage();
             }
             else if (move == 1)
             {
@@ -60,23 +61,31 @@ public class BOD : BossBase
             }
             else
             {
-                yield return SoulOrbRing();
+                yield return SoulOrbAndMeteorRing();
             }
         }
     }
 
-    private IEnumerator VoidPillarsBarrage()
+    private IEnumerator VoidHandPillarsBarrage()
     {
         isPerformingAction = true;
         if (rb != null) rb.linearVelocity = Vector2.zero;
 
+        SafeSetTrigger("Cast");
+        yield return new WaitForSeconds(0.32f);
+        if (isDead) yield break;
+
         int pillarCount = isPhaseTwo ? 5 : 3;
+        Sprite[] voidHandFrames = SpellVisualLibrary.Instance != null
+            ? SpellVisualLibrary.Instance.bodVoidHandFrames
+            : null;
+
         for (int i = 0; i < pillarCount; i++)
         {
             if (isDead || player == null) yield break;
 
-            Vector3 targetPos = player.position + (Vector3)(Random.insideUnitCircle * 1.1f);
-            StartCoroutine(PerformTelegraphedSlam(targetPos, 1.9f, 0.72f, 3, bossThemeColor));
+            Vector3 targetPos = player.position + (Vector3)(Random.insideUnitCircle * 1.15f);
+            StartCoroutine(VoidHandStrike(targetPos, voidHandFrames));
             yield return new WaitForSeconds(isPhaseTwo ? 0.34f : 0.48f);
         }
 
@@ -84,19 +93,47 @@ public class BOD : BossBase
         isPerformingAction = false;
     }
 
+    private IEnumerator VoidHandStrike(Vector3 pos, Sprite[] handFrames)
+    {
+        const float windup = 0.72f;
+        const float radius = 2.0f;
+
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.SpawnTelegraphCircle(pos, radius, windup, bossThemeColor);
+        }
+
+        // Spawn the authentic purple sky portal + descending shadow hand animation from BOD spritesheet!
+        if (handFrames != null && handFrames.Length > 0)
+        {
+            SpriteFrameVFX.SpawnOneShot(handFrames, pos + new Vector3(0f, 1.3f, 0f), 2.1f, 18f, 0f, Color.white, "Player", 40);
+        }
+
+        yield return new WaitForSeconds(windup);
+        if (isDead) yield break;
+
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.SpawnShockwaveRing(pos, bossThemeColor, 0.3f, radius * 2.1f, 0.32f);
+            GameFeelManager.Instance.SpawnBurst(pos, bossThemeColor, 16, 2f, 5f, 0.22f, 0.42f);
+            GameFeelManager.Instance.Shake(0.32f, 0.18f);
+        }
+
+        DamagePlayerInRadius(pos, radius, 4);
+    }
+
     private IEnumerator ShadowStepScytheCleave()
     {
         isPerformingAction = true;
         if (rb != null) rb.linearVelocity = Vector2.zero;
 
-        // Fair shadow-step flank (3 units beside player, never on top of player!)
         Vector2 side = Random.value < 0.5f ? Vector2.left : Vector2.right;
         Vector3 destination = player.position + (Vector3)(side * 3.0f + new Vector2(0f, Random.Range(-0.8f, 0.8f)));
 
         if (GameFeelManager.Instance != null)
         {
             GameFeelManager.Instance.SpawnBurst(transform.position, bossThemeColor, 14, 1.5f, 4f, 0.24f, 0.4f);
-            GameFeelManager.Instance.SpawnTelegraphCircle(destination, 1.4f, 0.55f, bossThemeColor);
+            GameFeelManager.Instance.SpawnTelegraphCircle(destination, 1.5f, 0.55f, bossThemeColor);
         }
 
         if (spriteRenderer != null)
@@ -120,17 +157,26 @@ public class BOD : BossBase
         Vector2 toPlayer = ((Vector2)(player.position - transform.position)).normalized;
         FaceDirection(toPlayer.x);
 
-        Vector3 cleavePos = transform.position + (Vector3)(toPlayer * 1.6f);
-        yield return PerformTelegraphedSlam(cleavePos, Mathf.Clamp(meleeRadius, 2.6f, 3.4f), 0.55f, 4, bossThemeColor);
+        SafeSetTrigger("Attack");
+
+        Vector3 cleavePos = transform.position + (Vector3)(toPlayer * 1.7f);
+        if (SpellVisualLibrary.Instance != null && SpellVisualLibrary.Instance.voidCrescentFrames != null && SpellVisualLibrary.Instance.voidCrescentFrames.Length > 0)
+        {
+            float angle = Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg;
+            SpriteFrameVFX.SpawnOneShot(SpellVisualLibrary.Instance.voidCrescentFrames, cleavePos, 2.5f, 34f, angle, Color.white, "Player", 40);
+        }
+
+        yield return PerformTelegraphedSlam(cleavePos, Mathf.Clamp(meleeRadius, 2.7f, 3.4f), 0.52f, 4, bossThemeColor);
 
         yield return new WaitForSeconds(0.35f);
         isPerformingAction = false;
     }
 
-    private IEnumerator SoulOrbRing()
+    private IEnumerator SoulOrbAndMeteorRing()
     {
         isPerformingAction = true;
         if (rb != null) rb.linearVelocity = Vector2.zero;
+        SafeSetTrigger("Cast");
 
         int orbCount = isPhaseTwo ? 10 : 6;
         Vector3 origin = shootPoint != null ? shootPoint.position : transform.position;
@@ -144,7 +190,7 @@ public class BOD : BossBase
         {
             float angle = (360f / orbCount) * i * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            FireBossProjectile(null, origin, dir, isPhaseTwo ? 6.4f : 5.2f, 2, bossThemeColor);
+            FireBossProjectile(null, origin, dir, isPhaseTwo ? 6.5f : 5.3f, 2, bossThemeColor);
         }
 
         yield return new WaitForSeconds(0.5f);

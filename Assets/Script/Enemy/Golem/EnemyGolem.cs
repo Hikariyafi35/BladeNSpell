@@ -31,7 +31,7 @@ public class EnemyGolem : BossBase
         phaseTwoTint = new Color(0.45f, 0.95f, 1f, 1f);
         contactDamage = 4;
         if (maxHealth < 90f) maxHealth = 100f;
-        spriteFacesLeftByDefault = true;
+        spriteFacesLeftByDefault = false;
         base.Awake();
     }
 

@@ -44,11 +44,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ce7f34be038ef94b9c05193e8d292ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spawnRate: 4
   enemyPrefabs:
-  - {fileID: 4096206775887584990, guid: 8e55010ebc353834fbd51fa2d4abe923, type: 3}
-  - {fileID: 4096206775887584990, guid: d2f78f7720e475e41b841cde35fe7125, type: 3}
-  - {fileID: 6891349463485748737, guid: 893d99865289cae4fb94bb00c8f02c4d, type: 3}
-  - {fileID: 4096206775887584990, guid: a2f8e0accc2135346ba21d59bf5c5ca4, type: 3}
-  - {fileID: 4096206775887584990, guid: b5100834eda8ab744aa101e0b7d04ff7, type: 3}
   - {fileID: 6891349463485748737, guid: a67a4e40e77c58742a85e9e0f59b2a7f, type: 3}
+  - {fileID: 4096206775887584990, guid: 22c808e811f38ad4fb4ca327d9883b6a, type: 3}
+  - {fileID: 4096206775887584990, guid: 8e55010ebc353834fbd51fa2d4abe923, type: 3}
+  - {fileID: 2888434114270481190, guid: e19ee8136bb87e345a1bef1166191ec9, type: 3}
+  - {fileID: 6891349463485748737, guid: 893d99865289cae4fb94bb00c8f02c4d, type: 3}
+  - {fileID: 8515279589950949963, guid: 82966d50df2a379438ae4bc1ffc5765a, type: 3}
+  - {fileID: 4096206775887584990, guid: d2f78f7720e475e41b841cde35fe7125, type: 3}
+  - {fileID: 2182170856957997462, guid: f5b6c04095fbf2f4490e2f7628f99be2, type: 3}
+  - {fileID: 4096206775887584990, guid: a2f8e0accc2135346ba21d59bf5c5ca4, type: 3}
+  - {fileID: 7301398947369966444, guid: 350b3ef53408fa34a8731c2b3b88c6ec, type: 3}
+  - {fileID: 4096206775887584990, guid: b5100834eda8ab744aa101e0b7d04ff7, type: 3}
+  - {fileID: 970594427019100863, guid: cbd38b2120193bc4a9b6adcc50cda914, type: 3}
+  baseSpawnRate: 1
+  minSpawnRate: 0.24
+  spawnRadius: 11.5
+  player: {fileID: 0}
+  maxActiveEnemies: 85
+  hordeSurgeInterval: 32
+  stragglerRecycleDistance: 24
+  prewarmPerPrefab: 12
