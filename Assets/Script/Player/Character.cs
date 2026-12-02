@@ -155,6 +155,10 @@ public class Character : MonoBehaviour
         if (GameFeelManager.Instance != null)
         {
             GameFeelManager.Instance.PlayLevelUpMoment(transform.position, currentLevel);
+            if (currentWave % 10 == 0)
+            {
+                GameFeelManager.Instance.ShowBanner($"WAVE {currentWave}! ENEMIES GREW STRONGER!", GameFeelManager.PaletteCrimson, 1.8f);
+            }
         }
 
         if (enemySpawner != null)

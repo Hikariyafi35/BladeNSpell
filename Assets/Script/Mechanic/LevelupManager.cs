@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class LevelupManager : MonoBehaviour
@@ -11,11 +12,16 @@ public class LevelupManager : MonoBehaviour
     public Button[] skillButtons;
     public TMP_Text[] skillTexts;
 
+    [Header("Anti-Misclick Input Guard")]
+    [SerializeField] private float inputUnlockDelay = 0.45f;
+
     public bool IsOpen { get; private set; }
 
     private RoguelikeSkillManager skillManager;
     private readonly List<RoguelikeUpgradeData> currentChoices = new List<RoguelikeUpgradeData>();
     private int pendingLevelUps;
+    private bool canAcceptSelection;
+    private Coroutine unlockRoutine;
     private TMP_Text buildSummaryText;
 
     // Large, readable Medieval Card UI (built automatically at 1920x1080 reference resolution)
@@ -137,10 +143,15 @@ public class LevelupManager : MonoBehaviour
         }
 
         var btn = cardGo.AddComponent<Button>();
+        // Disable UI Navigation so Spacebar (Blade Slash) NEVER accidentally submits a card!
+        var nav = btn.navigation;
+        nav.mode = Navigation.Mode.None;
+        btn.navigation = nav;
         var colors = btn.colors;
         colors.normalColor = Color.white;
         colors.highlightedColor = new Color(1.08f, 1.05f, 0.92f, 1f);
         colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+        colors.disabledColor = new Color(0.72f, 0.72f, 0.76f, 0.92f);
         btn.colors = colors;
 
         // Inner dark parchment panel for ultra-crisp text contrast over wooden card texture
@@ -284,7 +295,7 @@ public class LevelupManager : MonoBehaviour
 
     private void Update()
     {
-        if (!IsOpen) return;
+        if (!IsOpen || !canAcceptSelection) return;
 
         if (Input.GetKeyDown(KeyCode.Alpha1) && currentChoices.Count >= 1) SelectChoice(0);
         else if (Input.GetKeyDown(KeyCode.Alpha2) && currentChoices.Count >= 2) SelectChoice(1);
@@ -323,9 +334,16 @@ public class LevelupManager : MonoBehaviour
         currentChoices.AddRange(picks);
 
         IsOpen = true;
+        canAcceptSelection = false;
         if (!gameObject.activeSelf) gameObject.SetActive(true);
         if (levelUpCanvas != null) levelUpCanvas.SetActive(false); // Hide tiny legacy cards
         bigCardCanvasGo.SetActive(true);
+
+        // Clear any focused UI element so held Spacebar/Enter cannot trigger a button click
+        if (EventSystem.current != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+        }
 
         GameFeelManager.EnsureInstance().SetLevelUpPaused(true);
 
@@ -341,9 +359,12 @@ public class LevelupManager : MonoBehaviour
                 int capturedIndex = i;
 
                 slot.Root.SetActive(true);
-                slot.Button.interactable = true;
+                // Keep non-interactable briefly so ongoing attack clicks don't misclick a card!
+                slot.Button.interactable = false;
                 slot.Button.onClick.RemoveAllListeners();
                 slot.Button.onClick.AddListener(() => SelectChoice(capturedIndex));
+                slot.KeyHintText.text = "...";
+                slot.KeyHintText.color = new Color(0.65f, 0.68f, 0.75f, 0.7f);
 
                 if (cardFrame != null)
                 {
@@ -381,6 +402,43 @@ public class LevelupManager : MonoBehaviour
                 slot.Root.SetActive(false);
             }
         }
+
+        if (unlockRoutine != null) StopCoroutine(unlockRoutine);
+        unlockRoutine = StartCoroutine(UnlockSelectionAfterGuard());
+    }
+
+    private IEnumerator UnlockSelectionAfterGuard()
+    {
+        // Layer 1: Brief unscaled delay while cards pop in
+        yield return new WaitForSecondsRealtime(inputUnlockDelay);
+
+        // Layer 2: Wait until player releases LMB & Spacebar (attack buttons) so held attack never misclicks!
+        while (Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space))
+        {
+            yield return null;
+        }
+        // One extra frame buffer after release
+        yield return null;
+
+        if (!IsOpen)
+        {
+            unlockRoutine = null;
+            yield break;
+        }
+
+        if (EventSystem.current != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+        }
+
+        canAcceptSelection = true;
+        for (int i = 0; i < cardSlots.Count && i < currentChoices.Count; i++)
+        {
+            cardSlots[i].Button.interactable = true;
+            cardSlots[i].KeyHintText.text = $"[ PRESS {i + 1} OR CLICK ]";
+            cardSlots[i].KeyHintText.color = new Color(1f, 0.85f, 0.42f, 0.95f);
+        }
+        unlockRoutine = null;
     }
 
     private IEnumerator PopCardIn(Transform cardTransform, float delay)
@@ -400,7 +458,8 @@ public class LevelupManager : MonoBehaviour
 
     private void SelectChoice(int index)
     {
-        if (!IsOpen || index < 0 || index >= currentChoices.Count) return;
+        if (!IsOpen || !canAcceptSelection || index < 0 || index >= currentChoices.Count) return;
+        canAcceptSelection = false;
 
         RoguelikeUpgradeData chosen = currentChoices[index];
         skillManager.ApplyUpgrade(chosen.Id);
@@ -426,6 +485,12 @@ public class LevelupManager : MonoBehaviour
     private void ClosePanel()
     {
         IsOpen = false;
+        canAcceptSelection = false;
+        if (unlockRoutine != null)
+        {
+            StopCoroutine(unlockRoutine);
+            unlockRoutine = null;
+        }
         currentChoices.Clear();
         if (bigCardCanvasGo != null) bigCardCanvasGo.SetActive(false);
         if (levelUpCanvas != null) levelUpCanvas.SetActive(false);

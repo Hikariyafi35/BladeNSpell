@@ -518,6 +518,7 @@ MonoBehaviour:
   - {fileID: 1702536345}
   - {fileID: 1820884770}
   - {fileID: 1648348315}
+  inputUnlockDelay: 0.45
 --- !u!4 &162057881
 Transform:
   m_ObjectHideFlags: 0
@@ -147218,7 +147219,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'LEVEL :'
+  m_text: 'WAVE :'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8a89fa14b10d46a99122fd4f73fca9a2, type: 2}
   m_sharedMaterial: {fileID: 2140474, guid: 8a89fa14b10d46a99122fd4f73fca9a2, type: 2}
@@ -149012,8 +149013,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 68.06, y: 486.7}
-  m_SizeDelta: {x: 75.9, y: 50}
+  m_AnchoredPosition: {x: 210.4278, y: 486.7}
+  m_SizeDelta: {x: 275.0156, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

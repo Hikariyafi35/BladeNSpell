@@ -133,18 +133,17 @@ public class EnemyMelee : MonoBehaviour, IDamageable, IPoolable
 
     public void ApplyWaveScaling(int wave)
     {
-        int w = Mathf.Max(1, wave);
-        float delta = w - 1;
-        // Progressive wave scaling: enemies grow tougher & deadlier smoothly without unfair early spikes
-        float hpScale = 1f + delta * 0.28f + delta * delta * 0.02f;
-        float dmgScale = 1f + delta * 0.10f;
-        float speedScale = Mathf.Min(1.75f, 1f + delta * 0.045f);
+        // Enemy attributes step up once every 10 waves (Wave 1-9 = Tier 0, Wave 10-19 = Tier 1, Wave 20-29 = Tier 2...)
+        int tier = Mathf.Max(0, wave / 10);
+        float hpScale = 1f + tier * 0.75f + tier * tier * 0.15f;
+        float dmgScale = 1f + tier * 0.50f;
+        float speedScale = Mathf.Min(1.75f, 1f + tier * 0.15f);
 
         maxHealth = baseMaxHealth * hpScale;
         health = maxHealth;
         damageCaused = Mathf.Max(1, Mathf.RoundToInt(baseDamageCaused * dmgScale));
         moveSpeed = baseMoveSpeed * speedScale;
-        score = Mathf.RoundToInt(baseScore * (1f + delta * 0.25f));
+        score = Mathf.RoundToInt(baseScore * (1f + tier * 0.60f));
     }
 
     public void ApplySlow(float multiplier, float duration)

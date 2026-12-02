@@ -142,18 +142,18 @@ public class EnemyRange : MonoBehaviour, IDamageable, IPoolable
 
     public void ApplyWaveScaling(int wave)
     {
-        int w = Mathf.Max(1, wave);
-        float delta = w - 1;
-        float hpScale = 1f + delta * 0.26f + delta * delta * 0.018f;
-        float dmgScale = 1f + delta * 0.10f;
-        float speedScale = Mathf.Min(1.65f, 1f + delta * 0.04f);
+        // Enemy attributes step up once every 10 waves (Wave 1-9 = Tier 0, Wave 10-19 = Tier 1, Wave 20-29 = Tier 2...)
+        int tier = Mathf.Max(0, wave / 10);
+        float hpScale = 1f + tier * 0.70f + tier * tier * 0.12f;
+        float dmgScale = 1f + tier * 0.50f;
+        float speedScale = Mathf.Min(1.65f, 1f + tier * 0.12f);
 
         maxHealth = baseMaxHealth * hpScale;
         health = maxHealth;
         damageCaused = Mathf.Max(1, Mathf.RoundToInt(baseDamageCaused * dmgScale));
         moveSpeed = baseMoveSpeed * speedScale;
-        fireRate = Mathf.Max(0.55f, baseFireRate / (1f + delta * 0.09f));
-        score = Mathf.RoundToInt(baseScore * (1f + delta * 0.25f));
+        fireRate = Mathf.Max(0.55f, baseFireRate / (1f + tier * 0.22f));
+        score = Mathf.RoundToInt(baseScore * (1f + tier * 0.60f));
     }
 
     public void ApplySlow(float multiplier, float duration)
