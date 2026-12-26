@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 189785210878553100}
   - component: {fileID: 5904469149168939225}
   - component: {fileID: 9169464027546943643}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: SkeletonArrow
   m_TagString: Untagged
   m_Icon: {fileID: 0}

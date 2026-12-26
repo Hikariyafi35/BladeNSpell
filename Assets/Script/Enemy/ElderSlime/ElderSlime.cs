@@ -82,16 +82,17 @@ public class ElderSlime : BossBase
         if (rb != null) rb.linearVelocity = Vector2.zero;
 
         int zones = isPhaseTwo ? 4 : 3;
-        Sprite[] acidFrames = SpellVisualLibrary.Instance != null ? SpellVisualLibrary.Instance.acidSplashFrames : null;
+        var lib = SpellVisualLibrary.EnsureInstance();
+        Sprite[] acidSplash = lib != null ? lib.acidSplashFrames : null;
+        Sprite[] acidStream = lib != null ? lib.acidStreamFrames : null;
+        Sprite[] acidEnding = lib != null ? lib.acidEndingFrames : null;
+
         for (int i = 0; i < zones; i++)
         {
             if (isDead || player == null) yield break;
             Vector3 dropPos = player.position + (Vector3)(Random.insideUnitCircle * 2.2f);
             StartCoroutine(PerformTelegraphedSlam(dropPos, 2.0f, 0.8f, 3, bossThemeColor));
-            if (acidFrames != null && acidFrames.Length > 0)
-            {
-                StartCoroutine(DelayedAcidVfx(dropPos, 0.72f, acidFrames));
-            }
+            StartCoroutine(DelayedAcidTripleVfx(transform.position, dropPos, 0.68f, acidSplash, acidStream, acidEnding));
             yield return new WaitForSeconds(0.32f);
         }
 
@@ -99,12 +100,27 @@ public class ElderSlime : BossBase
         isPerformingAction = false;
     }
 
-    private IEnumerator DelayedAcidVfx(Vector3 pos, float delay, Sprite[] frames)
+    private IEnumerator DelayedAcidTripleVfx(Vector3 originPos, Vector3 dropPos, float delay, Sprite[] splash, Sprite[] stream, Sprite[] ending)
     {
-        yield return new WaitForSeconds(delay);
-        if (!isDead)
+        // Play Acid VFX 02Repeatable jet shooting out during telegraph windup
+        Vector2 dir = ((Vector2)(dropPos - originPos)).normalized;
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        Vector3 midPos = Vector3.Lerp(originPos, dropPos, 0.55f);
+        if (stream != null && stream.Length > 0)
         {
-            SpriteFrameVFX.SpawnOneShot(frames, pos, 2.5f, 20f, 0f, Color.white, "Player", 40);
+            SpriteFrameVFX.SpawnOneShot(stream, midPos, 2.1f, 22f, angle, Color.white, "Player", 38);
+        }
+
+        yield return new WaitForSeconds(delay * 0.65f);
+        if (!isDead && ending != null && ending.Length > 0)
+        {
+            SpriteFrameVFX.SpawnOneShot(ending, midPos, 2.1f, 16f, angle, Color.white, "Player", 38);
+        }
+
+        yield return new WaitForSeconds(delay * 0.35f);
+        if (!isDead && splash != null && splash.Length > 0)
+        {
+            SpriteFrameVFX.SpawnOneShot(splash, dropPos, 2.6f, 20f, 0f, Color.white, "Player", 40);
         }
     }
 

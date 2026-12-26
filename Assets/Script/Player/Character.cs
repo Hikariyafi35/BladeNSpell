@@ -39,7 +39,8 @@ public class Character : MonoBehaviour
     private float displayedExpFill;
     private float hpRegenBuffer;
     private float shieldRegenTimer;
-    private int bossesSpawnedCount;
+    private readonly List<GameObject> bossShuffleBag = new List<GameObject>();
+    private GameObject lastSpawnedBossPrefab;
 
     private void Start()
     {
@@ -191,29 +192,71 @@ public class Character : MonoBehaviour
 
     private void SummonNextBoss()
     {
-        List<GameObject> validBosses = new List<GameObject>();
-        if (bossPrefabs != null)
+        if (bossShuffleBag.Count == 0)
         {
-            for (int i = 0; i < bossPrefabs.Length; i++)
+            RefillBossShuffleBag();
+        }
+        if (bossShuffleBag.Count == 0) return;
+
+        GameObject chosenBoss = bossShuffleBag[0];
+        bossShuffleBag.RemoveAt(0);
+        lastSpawnedBossPrefab = chosenBoss;
+
+        gamaManager.QueueBossAfterWaveClear(chosenBoss);
+    }
+
+    private void RefillBossShuffleBag()
+    {
+        bossShuffleBag.Clear();
+        if (bossPrefabs == null) return;
+
+        for (int i = 0; i < bossPrefabs.Length; i++)
+        {
+            if (bossPrefabs[i] != null && !bossShuffleBag.Contains(bossPrefabs[i]))
             {
-                if (bossPrefabs[i] != null) validBosses.Add(bossPrefabs[i]);
+                bossShuffleBag.Add(bossPrefabs[i]);
+            }
+        }
+        if (bossShuffleBag.Count <= 1) return;
+
+        // Fisher-Yates shuffle so every run has a fresh random boss order!
+        for (int i = bossShuffleBag.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            (bossShuffleBag[i], bossShuffleBag[j]) = (bossShuffleBag[j], bossShuffleBag[i]);
+        }
+
+        // Anti-repeat & Anti-back-to-back Slime guard:
+        // 1) Don't start a new bag with the exact same boss or same Slime family as the last boss
+        bool IsSlimeBoss(GameObject p) => p != null && p.name.ToLowerInvariant().Contains("slime");
+        if (lastSpawnedBossPrefab != null && (bossShuffleBag[0] == lastSpawnedBossPrefab || (IsSlimeBoss(lastSpawnedBossPrefab) && IsSlimeBoss(bossShuffleBag[0]))))
+        {
+            for (int i = 1; i < bossShuffleBag.Count; i++)
+            {
+                if (bossShuffleBag[i] != lastSpawnedBossPrefab && !(IsSlimeBoss(lastSpawnedBossPrefab) && IsSlimeBoss(bossShuffleBag[i])))
+                {
+                    (bossShuffleBag[0], bossShuffleBag[i]) = (bossShuffleBag[i], bossShuffleBag[0]);
+                    break;
+                }
             }
         }
 
-        if (validBosses.Count == 0) return;
-
-        GameObject chosenBoss;
-        if (bossesSpawnedCount < validBosses.Count)
+        // 2) Never place two Slime bosses (King Slime & Elder Slime) right next to each other inside the bag!
+        for (int i = 0; i < bossShuffleBag.Count - 1; i++)
         {
-            chosenBoss = validBosses[bossesSpawnedCount];
+            if (IsSlimeBoss(bossShuffleBag[i]) && IsSlimeBoss(bossShuffleBag[i + 1]))
+            {
+                for (int k = 0; k < bossShuffleBag.Count; k++)
+                {
+                    if (k == i || k == i + 1) continue;
+                    if (!IsSlimeBoss(bossShuffleBag[k]))
+                    {
+                        (bossShuffleBag[i + 1], bossShuffleBag[k]) = (bossShuffleBag[k], bossShuffleBag[i + 1]);
+                        break;
+                    }
+                }
+            }
         }
-        else
-        {
-            chosenBoss = validBosses[Random.Range(0, validBosses.Count)];
-        }
-
-        bossesSpawnedCount++;
-        gamaManager.QueueBossAfterWaveClear(chosenBoss);
     }
 
     public void IncreaseMaxHealth(int bonus, bool healBonus = true)

@@ -1,4 +1,4 @@
-﻿fileFormatVersion: 2
+fileFormatVersion: 2
 guid: 616cf06434aa33f44b072a41d4a2e723
 TextureImporter:
   internalIDToNameTable:
@@ -156,19 +156,19 @@ TextureImporter:
       name: EvilCreature-Walk_0
       rect:
         serializedVersion: 2
-        x: 31
-        y: 4
-        width: 29
-        height: 46
+        x: 0
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 702d105da46b7a2f0800000000000000
+      spriteID: 5f39d50469a3a2e49a95e03369c092fd
       internalID: -961599562902810105
       vertices: []
       indices: 
@@ -178,19 +178,19 @@ TextureImporter:
       name: EvilCreature-Walk_1
       rect:
         serializedVersion: 2
-        x: 123
-        y: 4
-        width: 24
-        height: 48
+        x: 90
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 5b1f7c39536b88b60800000000000000
+      spriteID: 34ca62ac61b986247b05e5a9b356ca83
       internalID: 7748643500119814581
       vertices: []
       indices: 
@@ -200,19 +200,19 @@ TextureImporter:
       name: EvilCreature-Walk_2
       rect:
         serializedVersion: 2
-        x: 215
-        y: 4
-        width: 21
-        height: 47
+        x: 180
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: b0f8d3dc0c268d930800000000000000
+      spriteID: 7e135f1199a366a47b18a7873660c62c
       internalID: 4168190035348000523
       vertices: []
       indices: 
@@ -222,19 +222,19 @@ TextureImporter:
       name: EvilCreature-Walk_3
       rect:
         serializedVersion: 2
-        x: 305
-        y: 4
-        width: 21
-        height: 46
+        x: 270
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2aad560c23e5f86f0800000000000000
+      spriteID: b66c94aaea72c5748beef4ab8f02ad9f
       internalID: -680221446640379230
       vertices: []
       indices: 
@@ -244,19 +244,19 @@ TextureImporter:
       name: EvilCreature-Walk_4
       rect:
         serializedVersion: 2
-        x: 395
-        y: 4
-        width: 21
-        height: 45
+        x: 360
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: c75289695b5839670800000000000000
+      spriteID: 8d86e353f529fb34d8bd31cfc131253b
       internalID: 8544319933014091132
       vertices: []
       indices: 
@@ -266,19 +266,19 @@ TextureImporter:
       name: EvilCreature-Walk_5
       rect:
         serializedVersion: 2
-        x: 485
-        y: 4
-        width: 21
-        height: 46
+        x: 450
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 9c062425383f71310800000000000000
+      spriteID: f0d989d6b32442c41abd710c47a30b3b
       internalID: 1375835956531323081
       vertices: []
       indices: 
@@ -288,19 +288,19 @@ TextureImporter:
       name: EvilCreature-Walk_6
       rect:
         serializedVersion: 2
-        x: 575
-        y: 4
-        width: 21
-        height: 48
+        x: 540
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 18d1fc2a77eaddad0800000000000000
+      spriteID: fb208f8a3f485174d8f96ca02061316d
       internalID: -2675790774732382847
       vertices: []
       indices: 
@@ -310,19 +310,19 @@ TextureImporter:
       name: EvilCreature-Walk_7
       rect:
         serializedVersion: 2
-        x: 665
-        y: 4
-        width: 21
-        height: 47
+        x: 630
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 3748f4834a5ea8e60800000000000000
+      spriteID: 688ef788641a63645828cc7538325263
       internalID: 7965431384440276083
       vertices: []
       indices: 
@@ -332,19 +332,19 @@ TextureImporter:
       name: EvilCreature-Walk_8
       rect:
         serializedVersion: 2
-        x: 753
-        y: 4
-        width: 24
-        height: 46
+        x: 720
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 3d94f51b5b66c3e70800000000000000
+      spriteID: 9a650e7a3884a8e48bf404d9f8371657
       internalID: 9096258277932485075
       vertices: []
       indices: 
@@ -354,19 +354,19 @@ TextureImporter:
       name: EvilCreature-Walk_9
       rect:
         serializedVersion: 2
-        x: 841
-        y: 4
-        width: 29
-        height: 45
+        x: 810
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8927263cf2f930e60800000000000000
+      spriteID: 1af020e30312e634c97b2fce951aed96
       internalID: 7927354796592493208
       vertices: []
       indices: 
@@ -376,7 +376,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 5aeea78657f484b45880572555e30b8a
     internalID: 0
     vertices: []
     indices: 

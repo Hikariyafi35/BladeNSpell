@@ -83,6 +83,10 @@ public class EnemyGolem : BossBase
         for (int w = 0; w < waves; w++)
         {
             if (isDead) yield break;
+            SafeSetTrigger("ArmShoot");
+            yield return new WaitForSeconds(0.22f);
+            if (isDead) yield break;
+
             float angleStep = 360f / count;
             for (int i = 0; i < count; i++)
             {
@@ -107,10 +111,12 @@ public class EnemyGolem : BossBase
         isPerformingAction = true;
         if (rb != null) rb.linearVelocity = Vector2.zero;
 
+        SafeSetTrigger("ChargeGlow");
         float radius = isPhaseTwo ? 4.0f : 3.2f;
         yield return PerformTelegraphedSlam(transform.position, radius, 0.85f, 4, bossThemeColor);
+        if (!isDead) SafeSetTrigger("Slam");
 
-        yield return new WaitForSeconds(0.35f);
+        yield return new WaitForSeconds(0.45f);
         isPerformingAction = false;
     }
 

@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a92cbe242c6b574a965ceefb7906738, type: 3}
+  m_Name: MedievalUITheme
+  m_EditorClassIdentifier: Assembly-CSharp::MedievalUITheme
+  fontTitle: {fileID: 11400000, guid: 51294da9891a93a44bb6e07949ee524e, type: 2}
+  fontBody: {fileID: 11400000, guid: 73e063f479e8bf34db5bf62de1eb856c, type: 2}
+  modalBoardRivets: {fileID: -6914444971426955888, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  modalBoardCrate: {fileID: -2512374098789770572, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  wideWoodBox: {fileID: -3516173909225474606, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  hangingCardFrame: {fileID: 8237488862135629192, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  parchmentScrollWide: {fileID: 7750064711914111852, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  buttonWoodDark: {fileID: 9120660117641809374, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  buttonWoodWarm: {fileID: 1459801314011546352, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  ribbonBanner: {fileID: -8848225905046539986, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  squareSlotFrame: {fileID: -9054272339358835324, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  pauseIconButton: {fileID: -9054272339358835324, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  playerHudFrame: {fileID: -2074435040909863767, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  playerPortrait: {fileID: 402773447, guid: a801581751f6d0042932a6c29b68b01a, type: 3}
+  barFrame: {fileID: 1514073853490403208, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  barFillGreen: {fileID: 5146214918929011070, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  barFillGold: {fileID: -5402376708107362878, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  barFillRed: {fileID: -8248500612431630703, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  sliderKnob: {fileID: -6688002409535580047, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  dragonHpFrames:
+  - {fileID: -276652319426909532, guid: 67bf5c0e8cbbfe645b6ab57644df4210, type: 3}
+  - {fileID: 5245705836771456428, guid: 67bf5c0e8cbbfe645b6ab57644df4210, type: 3}
+  - {fileID: -556587897977748936, guid: 67bf5c0e8cbbfe645b6ab57644df4210, type: 3}
+  - {fileID: -7936861058388051231, guid: 67bf5c0e8cbbfe645b6ab57644df4210, type: 3}
+  - {fileID: -6685287579624853089, guid: 67bf5c0e8cbbfe645b6ab57644df4210, type: 3}
+  - {fileID: -628615820810474731, guid: 67bf5c0e8cbbfe645b6ab57644df4210, type: 3}
+  - {fileID: 3026285677734428442, guid: 67bf5c0e8cbbfe645b6ab57644df4210, type: 3}
+  - {fileID: 4070151255334768521, guid: 67bf5c0e8cbbfe645b6ab57644df4210, type: 3}
+  toggleTrackOff: {fileID: 8429588874745958138, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  toggleTrackOn: {fileID: 8163918564196438905, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  toggleKnob: {fileID: 6580217771028501316, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  circleWoodLarge: {fileID: 4687796082868133942, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}
+  circleWoodSmall: {fileID: -4492989620155719903, guid: 5d6570b237dc28a439803e3669f591e4, type: 3}

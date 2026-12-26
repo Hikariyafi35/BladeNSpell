@@ -34,6 +34,8 @@ public abstract class BossBase : MonoBehaviour, IBoss, IDamageable
     protected bool isPhaseTwo;
     protected bool isPerformingAction;
     protected Vector2 knockbackVelocity;
+    protected float waveDamageMultiplier = 1f;
+    protected float waveSpeedMultiplier = 1f;
 
     private readonly HashSet<string> animatorTriggerNames = new HashSet<string>();
     private Coroutine brainRoutine;
@@ -66,7 +68,7 @@ public abstract class BossBase : MonoBehaviour, IBoss, IDamageable
         CacheAnimatorParameters();
 
         // Ensure sensible boss HP baseline even if legacy prefab had tiny maxHealth=10
-        if (maxHealth < 55f) maxHealth = 65f;
+        if (maxHealth < 140f) maxHealth = 150f;
         health = maxHealth;
 
         if (!CompareTag("Enemy")) tag = "Enemy";
@@ -82,9 +84,22 @@ public abstract class BossBase : MonoBehaviour, IBoss, IDamageable
     public virtual void ApplyWaveScaling(int wave)
     {
         int w = Mathf.Max(1, wave);
-        float scaledMax = Mathf.Max(maxHealth, 65f) * (1f + (w - 1) * 0.25f);
-        maxHealth = scaledMax;
+        int tier = Mathf.Max(0, w / 10);
+
+        // Super-linear HP curve matching a 17-skill roguelike player build (epic fights from Wave 5 to Wave 30-50+!)
+        // Wave 5 ~560 HP, Wave 10 ~1,750 HP, Wave 20 ~6,100 HP, Wave 30 ~14,300 HP
+        float baseHp = Mathf.Max(maxHealth, 150f);
+        float hpMult = (1f + (w - 1) * 0.45f + (w * w) * 0.036f) * (1f + tier * 0.35f);
+        maxHealth = Mathf.Round(baseHp * hpMult);
         health = maxHealth;
+
+        // Scale Boss threat (damage, projectile speed, movement speed, and score reward)
+        waveDamageMultiplier = 1f + tier * 0.55f + (w / 5) * 0.22f;
+        waveSpeedMultiplier = Mathf.Min(1.45f, 1f + tier * 0.12f);
+
+        contactDamage = Mathf.RoundToInt(Mathf.Max(3, contactDamage) * waveDamageMultiplier);
+        moveSpeed *= waveSpeedMultiplier;
+        scoreReward = Mathf.RoundToInt(Mathf.Max(250, scoreReward) * (1f + w * 0.20f));
     }
 
     private void CacheAnimatorParameters()
@@ -198,13 +213,16 @@ public abstract class BossBase : MonoBehaviour, IBoss, IDamageable
         float dist = Vector2.Distance(center, player.position);
         if (dist <= radius && player.TryGetComponent<Healthbar>(out var hb))
         {
-            hb.TakeDamage(damage);
+            int scaledDmg = Mathf.Max(1, Mathf.RoundToInt(damage * waveDamageMultiplier));
+            hb.TakeDamage(scaledDmg);
         }
     }
 
     protected void FireBossProjectile(GameObject prefab, Vector3 spawnPos, Vector2 dir, float speed, int damage, Color fallbackColor)
     {
         dir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right;
+        int scaledDmg = Mathf.Max(1, Mathf.RoundToInt(damage * waveDamageMultiplier));
+        float scaledSpeed = speed * waveSpeedMultiplier;
 
         if (prefab != null)
         {
@@ -213,28 +231,28 @@ public abstract class BossBase : MonoBehaviour, IBoss, IDamageable
 
             if (proj.TryGetComponent<EnemyBulletGolem>(out var golemBullet))
             {
-                golemBullet.bulletSpeed = speed;
-                golemBullet.bulletDamage = damage;
+                golemBullet.bulletSpeed = scaledSpeed;
+                golemBullet.bulletDamage = scaledDmg;
                 golemBullet.SetMoveDirection(dir);
             }
             else if (proj.TryGetComponent<EnemyBullet>(out var enemyBullet))
             {
-                enemyBullet.LaunchInDirection(dir, speed, damage);
+                enemyBullet.LaunchInDirection(dir, scaledSpeed, scaledDmg);
             }
             else if (proj.TryGetComponent<BulletBasicFireworm>(out var fwBullet))
             {
-                fwBullet.bulletDamage = damage;
-                fwBullet.LaunchInDirection(dir, speed);
+                fwBullet.bulletDamage = scaledDmg;
+                fwBullet.LaunchInDirection(dir, scaledSpeed);
             }
             else if (proj.TryGetComponent<Rigidbody2D>(out var prb))
             {
-                prb.linearVelocity = dir * speed;
+                prb.linearVelocity = dir * scaledSpeed;
             }
             return;
         }
 
         // Procedural glowing boss orb fallback if no bullet prefab is wired
-        StartCoroutine(ProceduralBossOrbCoroutine(spawnPos, dir, speed, damage, fallbackColor));
+        StartCoroutine(ProceduralBossOrbCoroutine(spawnPos, dir, scaledSpeed, scaledDmg, fallbackColor));
     }
 
     private IEnumerator ProceduralBossOrbCoroutine(Vector3 startPos, Vector2 dir, float speed, int damage, Color color)
@@ -284,28 +302,31 @@ public abstract class BossBase : MonoBehaviour, IBoss, IDamageable
     {
         if (isDead) return;
 
-        health -= damage;
-        // Bosses resist most knockback so they feel heavy and menacing
-        knockbackVelocity += knockback * 0.2f;
+        // Per-hit burst cap (max 15% of Max HP per single hit) prevents instant 1-frame boss deletion from overlapping AoE spikes
+        float cappedDamage = Mathf.Min(damage, Mathf.Max(25f, maxHealth * 0.15f));
+        health -= cappedDamage;
+        // Bosses strongly resist knockback so they feel heavy and menacing
+        knockbackVelocity += knockback * 0.14f;
+
+        if (health <= 0f)
+        {
+            health = 0f;
+            Die();
+            return;
+        }
 
         if (hitFlash != null) hitFlash.FlashWhite(0.07f);
         SafeSetTrigger("Hurt");
 
         if (GameFeelManager.Instance != null)
         {
-            GameFeelManager.Instance.SpawnDamageNumber(transform.position + new Vector3(0f, 0.6f, 0f), damage, isCrit);
+            GameFeelManager.Instance.SpawnDamageNumber(transform.position + new Vector3(0f, 0.6f, 0f), cappedDamage, isCrit);
             GameFeelManager.Instance.SpawnHitBurst(transform.position, isCrit);
         }
 
         if (!isPhaseTwo && health > 0f && health <= maxHealth * 0.5f)
         {
             OnEnterPhaseTwo();
-        }
-
-        if (health <= 0f)
-        {
-            health = 0f;
-            Die();
         }
     }
 
@@ -317,11 +338,15 @@ public abstract class BossBase : MonoBehaviour, IBoss, IDamageable
         if (brainRoutine != null) StopCoroutine(brainRoutine);
         StopAllCoroutines();
 
-        SafeSetTrigger("Die");
-        SafeSetTrigger("Death");
-
         if (rb != null) rb.linearVelocity = Vector2.zero;
         if (mainCollider != null) mainCollider.enabled = false;
+        // Disable any child triggers/colliders too so dead boss cannot damage player during death animation
+        foreach (var col in GetComponentsInChildren<Collider2D>(true))
+        {
+            col.enabled = false;
+        }
+
+        float destroyDelay = PlayBossDeathAnimation();
 
         if (GamaManager.Instance != null)
         {
@@ -353,7 +378,69 @@ public abstract class BossBase : MonoBehaviour, IBoss, IDamageable
             GamaManager.Instance.OnBossDeath(this);
         }
 
-        Destroy(gameObject, 1.35f);
+        StartCoroutine(FadeAndDestroyAfterDeath(destroyDelay));
+    }
+
+    private float PlayBossDeathAnimation()
+    {
+        if (animator == null || animator.runtimeAnimatorController == null) return 0.55f;
+
+        // Clear any pending combat triggers so nothing interrupts the Death animation
+        foreach (var trig in animatorTriggerNames)
+        {
+            animator.ResetTrigger(trig);
+        }
+
+        float clipLen = 1.05f;
+        string deathStateName = null;
+        if (animator.HasState(0, Animator.StringToHash("Die"))) deathStateName = "Die";
+        else if (animator.HasState(0, Animator.StringToHash("Death"))) deathStateName = "Death";
+
+        if (animator.runtimeAnimatorController.animationClips != null)
+        {
+            foreach (var c in animator.runtimeAnimatorController.animationClips)
+            {
+                if (c == null) continue;
+                string low = c.name.ToLowerInvariant();
+                if (low.Contains("die") || low.Contains("death"))
+                {
+                    clipLen = Mathf.Max(0.45f, c.length);
+                    break;
+                }
+            }
+        }
+
+        if (!string.IsNullOrEmpty(deathStateName))
+        {
+            animator.Play(deathStateName, 0, 0f);
+            animator.Update(0f);
+            return clipLen + 0.25f;
+        }
+
+        SafeSetTrigger("Die");
+        SafeSetTrigger("Death");
+        return clipLen + 0.25f;
+    }
+
+    private IEnumerator FadeAndDestroyAfterDeath(float totalDelay)
+    {
+        float fadeTime = 0.25f;
+        float waitTime = Mathf.Max(0.1f, totalDelay - fadeTime);
+        yield return new WaitForSeconds(waitTime);
+
+        if (spriteRenderer != null)
+        {
+            Color startCol = spriteRenderer.color;
+            float t = 0f;
+            while (t < fadeTime)
+            {
+                t += Time.deltaTime;
+                float a = Mathf.Lerp(startCol.a, 0f, Mathf.Clamp01(t / fadeTime));
+                spriteRenderer.color = new Color(startCol.r, startCol.g, startCol.b, a);
+                yield return null;
+            }
+        }
+        Destroy(gameObject);
     }
 
     public void ForceEnterPhaseTwo(string customBanner = null)

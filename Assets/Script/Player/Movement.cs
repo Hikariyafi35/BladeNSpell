@@ -82,24 +82,36 @@ public class Movement : MonoBehaviour
         float moveX = Input.GetAxisRaw("Horizontal");
         float moveY = Input.GetAxisRaw("Vertical");
 
-        if (moveX == 0 && moveY == 0 && (input.x != 0 || input.y != 0))
+        // Combine Keyboard input with Mobile Virtual Joystick input seamlessly
+        Vector2 touchMove = MobileControlsHUD.MoveInput;
+        if (touchMove.sqrMagnitude > 0.01f && Mathf.Approximately(moveX, 0f) && Mathf.Approximately(moveY, 0f))
+        {
+            moveX = touchMove.x;
+            moveY = touchMove.y;
+        }
+
+        bool hasInput = (moveX * moveX + moveY * moveY) > 0.002f;
+        if (!hasInput && (input.x != 0 || input.y != 0))
         {
             isWalking = false;
             lastMoveDirection = input;
             UpdateAimDirection(lastMoveDirection);
         }
-        else if (moveX != 0 || moveY != 0)
+        else if (hasInput)
         {
             isWalking = true;
         }
 
         input.x = moveX;
         input.y = moveY;
-        input.Normalize();
+        if (input.sqrMagnitude > 1f)
+        {
+            input.Normalize();
+        }
 
         if (input.sqrMagnitude > 0.01f)
         {
-            lastMoveDirection = input;
+            lastMoveDirection = input.normalized;
         }
     }
 

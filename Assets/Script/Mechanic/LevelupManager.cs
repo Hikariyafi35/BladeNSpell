@@ -22,7 +22,20 @@ public class LevelupManager : MonoBehaviour
     private int pendingLevelUps;
     private bool canAcceptSelection;
     private Coroutine unlockRoutine;
-    private TMP_Text buildSummaryText;
+    // Active Skill & Passive Icon HUD Bar (Bottom-Left) with crisp small square Upgrade Pips beside each icon!
+    private GameObject buildHudCanvasGo;
+    private readonly List<SkillHudSlot> activeSkillSlots = new List<SkillHudSlot>();
+    private readonly List<SkillHudSlot> passiveSkillSlots = new List<SkillHudSlot>();
+    private GameObject activeRowGo;
+    private GameObject passiveRowGo;
+
+    private class SkillHudSlot
+    {
+        public GameObject Root;
+        public Image FrameImage;
+        public Image IconImage;
+        public Image[] LevelPips; // Small square pips beside the icon (1 pip = 1 upgrade!)
+    }
 
     // Large, readable Medieval Card UI (built automatically at 1920x1080 reference resolution)
     private GameObject bigCardCanvasGo;
@@ -53,12 +66,18 @@ public class LevelupManager : MonoBehaviour
         CreateBuildSummaryHud();
     }
 
+    private void OnDestroy()
+    {
+        if (bigCardCanvasGo != null) Destroy(bigCardCanvasGo);
+        if (buildHudCanvasGo != null) Destroy(buildHudCanvasGo);
+    }
+
     private void BuildLargeCardOverlay()
     {
         if (bigCardCanvasGo != null) return;
 
         bigCardCanvasGo = new GameObject("BigLevelUpCardCanvas");
-        bigCardCanvasGo.transform.SetParent(transform, false);
+        bigCardCanvasGo.transform.SetParent(null, false);
 
         var canvas = bigCardCanvasGo.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -86,10 +105,13 @@ public class LevelupManager : MonoBehaviour
         var titleGo = new GameObject("HeaderTitle");
         titleGo.transform.SetParent(bigCardCanvasGo.transform, false);
         headerTitleText = titleGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(headerTitleText, bold: true);
         headerTitleText.text = "LEVEL UP!  CHOOSE YOUR SPELL OR UPGRADE";
         headerTitleText.alignment = TextAlignmentOptions.Center;
-        headerTitleText.fontSize = 46f;
-        headerTitleText.fontStyle = FontStyles.Bold;
+        headerTitleText.fontSize = 38f;
+        headerTitleText.enableAutoSizing = true;
+        headerTitleText.fontSizeMin = 24f;
+        headerTitleText.fontSizeMax = 38f;
         headerTitleText.color = GameFeelManager.PaletteEmberGold;
         var titleRect = headerTitleText.rectTransform;
         titleRect.anchorMin = new Vector2(0.5f, 0.87f);
@@ -131,7 +153,10 @@ public class LevelupManager : MonoBehaviour
         cardRect.sizeDelta = new Vector2(440f, 560f);
 
         var frameImg = cardGo.AddComponent<Image>();
-        Sprite cardSprite = SpellVisualLibrary.Instance != null ? SpellVisualLibrary.Instance.medievalCardFrame : null;
+        var theme = MedievalUITheme.Load();
+        Sprite cardSprite = (theme != null && theme.hangingCardFrame != null)
+            ? theme.hangingCardFrame
+            : (SpellVisualLibrary.Instance != null ? SpellVisualLibrary.Instance.medievalCardFrame : null);
         if (cardSprite != null)
         {
             frameImg.sprite = cardSprite;
@@ -154,29 +179,33 @@ public class LevelupManager : MonoBehaviour
         colors.disabledColor = new Color(0.72f, 0.72f, 0.76f, 0.92f);
         btn.colors = colors;
 
-        // Inner dark parchment panel for ultra-crisp text contrast over wooden card texture
+        // Inner dark parchment panel tucked strictly INSIDE the wooden plank interior of MediavelFree_0
         var innerGo = new GameObject("InnerPanel");
         innerGo.transform.SetParent(cardGo.transform, false);
         var innerImg = innerGo.AddComponent<Image>();
-        innerImg.color = new Color(0.06f, 0.05f, 0.08f, 0.72f);
+        innerImg.color = new Color(0.05f, 0.04f, 0.07f, 0.78f);
         innerImg.raycastTarget = false;
         var innerRect = innerImg.rectTransform;
-        innerRect.anchorMin = new Vector2(0.09f, 0.08f);
-        innerRect.anchorMax = new Vector2(0.91f, 0.80f);
+        innerRect.anchorMin = new Vector2(0.115f, 0.095f);
+        innerRect.anchorMax = new Vector2(0.885f, 0.725f);
         innerRect.offsetMin = Vector2.zero;
         innerRect.offsetMax = Vector2.zero;
 
-        // Top Badge (Category + Level)
+        // Top Badge (Category + Level) — single-line AutoSize so it NEVER wraps onto 2 lines!
         var badgeGo = new GameObject("BadgeText");
         badgeGo.transform.SetParent(innerGo.transform, false);
         var badgeTxt = badgeGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(badgeTxt, bold: true);
         badgeTxt.alignment = TextAlignmentOptions.Center;
-        badgeTxt.fontSize = 23f;
-        badgeTxt.fontStyle = FontStyles.Bold;
+        badgeTxt.fontSize = 17f;
+        badgeTxt.enableAutoSizing = true;
+        badgeTxt.fontSizeMin = 12f;
+        badgeTxt.fontSizeMax = 17f;
+        badgeTxt.textWrappingMode = TextWrappingModes.NoWrap;
         badgeTxt.raycastTarget = false;
         var badgeRect = badgeTxt.rectTransform;
-        badgeRect.anchorMin = new Vector2(0.05f, 0.84f);
-        badgeRect.anchorMax = new Vector2(0.95f, 0.97f);
+        badgeRect.anchorMin = new Vector2(0.04f, 0.84f);
+        badgeRect.anchorMax = new Vector2(0.96f, 0.96f);
         badgeRect.offsetMin = Vector2.zero;
         badgeRect.offsetMax = Vector2.zero;
 
@@ -184,12 +213,12 @@ public class LevelupManager : MonoBehaviour
         var iconBgGo = new GameObject("IconFrame");
         iconBgGo.transform.SetParent(innerGo.transform, false);
         var iconBgImg = iconBgGo.AddComponent<Image>();
-        iconBgImg.color = new Color(0.03f, 0.04f, 0.08f, 0.85f);
+        iconBgImg.color = new Color(0.03f, 0.04f, 0.08f, 0.88f);
         iconBgImg.raycastTarget = false;
         var iconBgRect = iconBgImg.rectTransform;
-        iconBgRect.anchorMin = new Vector2(0.5f, 0.65f);
-        iconBgRect.anchorMax = new Vector2(0.5f, 0.65f);
-        iconBgRect.sizeDelta = new Vector2(118f, 118f);
+        iconBgRect.anchorMin = new Vector2(0.5f, 0.66f);
+        iconBgRect.anchorMax = new Vector2(0.5f, 0.66f);
+        iconBgRect.sizeDelta = new Vector2(102f, 102f);
         iconBgRect.anchoredPosition = Vector2.zero;
 
         var iconGo = new GameObject("Icon");
@@ -207,14 +236,17 @@ public class LevelupManager : MonoBehaviour
         var titleGo = new GameObject("TitleText");
         titleGo.transform.SetParent(innerGo.transform, false);
         var titleTxt = titleGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(titleTxt, bold: true);
         titleTxt.alignment = TextAlignmentOptions.Center;
-        titleTxt.fontSize = 31f;
-        titleTxt.fontStyle = FontStyles.Bold;
-        titleTxt.textWrappingMode = TextWrappingModes.Normal;
+        titleTxt.fontSize = 24f;
+        titleTxt.enableAutoSizing = true;
+        titleTxt.fontSizeMin = 16f;
+        titleTxt.fontSizeMax = 24f;
+        titleTxt.textWrappingMode = TextWrappingModes.NoWrap;
         titleTxt.raycastTarget = false;
         var titleRect = titleTxt.rectTransform;
-        titleRect.anchorMin = new Vector2(0.05f, 0.37f);
-        titleRect.anchorMax = new Vector2(0.95f, 0.50f);
+        titleRect.anchorMin = new Vector2(0.05f, 0.39f);
+        titleRect.anchorMax = new Vector2(0.95f, 0.51f);
         titleRect.offsetMin = Vector2.zero;
         titleRect.offsetMax = Vector2.zero;
 
@@ -222,14 +254,18 @@ public class LevelupManager : MonoBehaviour
         var descGo = new GameObject("DescText");
         descGo.transform.SetParent(innerGo.transform, false);
         var descTxt = descGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(descTxt, bold: false);
         descTxt.alignment = TextAlignmentOptions.Top;
-        descTxt.fontSize = 23f;
-        descTxt.color = new Color(0.93f, 0.95f, 1f, 1f);
+        descTxt.fontSize = 18f;
+        descTxt.enableAutoSizing = true;
+        descTxt.fontSizeMin = 13f;
+        descTxt.fontSizeMax = 18f;
+        descTxt.color = new Color(0.95f, 0.93f, 0.88f, 1f);
         descTxt.textWrappingMode = TextWrappingModes.Normal;
         descTxt.raycastTarget = false;
         var descRect = descTxt.rectTransform;
-        descRect.anchorMin = new Vector2(0.07f, 0.13f);
-        descRect.anchorMax = new Vector2(0.93f, 0.36f);
+        descRect.anchorMin = new Vector2(0.06f, 0.13f);
+        descRect.anchorMax = new Vector2(0.94f, 0.38f);
         descRect.offsetMin = Vector2.zero;
         descRect.offsetMax = Vector2.zero;
 
@@ -237,15 +273,19 @@ public class LevelupManager : MonoBehaviour
         var hintGo = new GameObject("KeyHint");
         hintGo.transform.SetParent(innerGo.transform, false);
         var hintTxt = hintGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(hintTxt, bold: true);
         hintTxt.alignment = TextAlignmentOptions.Center;
-        hintTxt.fontSize = 20f;
-        hintTxt.fontStyle = FontStyles.Bold;
+        hintTxt.fontSize = 15f;
+        hintTxt.enableAutoSizing = true;
+        hintTxt.fontSizeMin = 11f;
+        hintTxt.fontSizeMax = 15f;
+        hintTxt.textWrappingMode = TextWrappingModes.NoWrap;
         hintTxt.color = new Color(1f, 0.85f, 0.42f, 0.95f);
         hintTxt.text = $"[ PRESS {index + 1} OR CLICK ]";
         hintTxt.raycastTarget = false;
         var hintRect = hintTxt.rectTransform;
-        hintRect.anchorMin = new Vector2(0.05f, 0.02f);
-        hintRect.anchorMax = new Vector2(0.95f, 0.11f);
+        hintRect.anchorMin = new Vector2(0.04f, 0.02f);
+        hintRect.anchorMax = new Vector2(0.96f, 0.11f);
         hintRect.offsetMin = Vector2.zero;
         hintRect.offsetMax = Vector2.zero;
 
@@ -264,33 +304,145 @@ public class LevelupManager : MonoBehaviour
 
     private void CreateBuildSummaryHud()
     {
-        var canvasGo = new GameObject("BuildSummaryCanvas");
-        canvasGo.transform.SetParent(transform, false);
+        if (buildHudCanvasGo != null) return;
 
-        var canvas = canvasGo.AddComponent<Canvas>();
+        buildHudCanvasGo = new GameObject("BuildSummaryCanvas");
+        buildHudCanvasGo.transform.SetParent(null, false);
+
+        var canvas = buildHudCanvasGo.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 45;
 
-        var scaler = canvasGo.AddComponent<CanvasScaler>();
+        var scaler = buildHudCanvasGo.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
 
-        var textGo = new GameObject("BuildSummaryText");
-        textGo.transform.SetParent(canvasGo.transform, false);
-        buildSummaryText = textGo.AddComponent<TextMeshProUGUI>();
-        buildSummaryText.alignment = TextAlignmentOptions.BottomLeft;
-        buildSummaryText.fontSize = 19f;
-        buildSummaryText.color = new Color(0.92f, 0.96f, 1f, 0.9f);
-        buildSummaryText.raycastTarget = false;
+        // Bottom-Left vertical stack: Active Skills Row (top) + Passive Upgrades Row (bottom)
+        var containerGo = new GameObject("SkillHudContainer");
+        containerGo.transform.SetParent(buildHudCanvasGo.transform, false);
+        var cRt = containerGo.AddComponent<RectTransform>();
+        cRt.anchorMin = new Vector2(0f, 0f);
+        cRt.anchorMax = new Vector2(0f, 0f);
+        cRt.pivot = new Vector2(0f, 0f);
+        cRt.anchoredPosition = new Vector2(20f, 20f);
+        cRt.sizeDelta = new Vector2(720f, 118f);
 
-        var rect = buildSummaryText.rectTransform;
-        rect.anchorMin = new Vector2(0f, 0f);
-        rect.anchorMax = new Vector2(0f, 0f);
-        rect.pivot = new Vector2(0f, 0f);
-        rect.anchoredPosition = new Vector2(20f, 18f);
-        rect.sizeDelta = new Vector2(760f, 190f);
+        var vlg = containerGo.AddComponent<VerticalLayoutGroup>();
+        vlg.spacing = 8f;
+        vlg.childAlignment = TextAnchor.LowerLeft;
+        vlg.childControlWidth = false;
+        vlg.childControlHeight = false;
+        vlg.childForceExpandWidth = false;
+        vlg.childForceExpandHeight = false;
+
+        activeRowGo = CreateSkillIconRow(containerGo.transform, "ActiveSkillsRow", 54f, 7, activeSkillSlots); // 2 Starter Weapons + Max 5 Spells
+        passiveRowGo = CreateSkillIconRow(containerGo.transform, "PassiveSkillsRow", 46f, 6, passiveSkillSlots);
 
         RefreshBuildSummary();
+    }
+
+    private GameObject CreateSkillIconRow(Transform parent, string name, float slotSize, int capacity, List<SkillHudSlot> pool)
+    {
+        var rowGo = new GameObject(name);
+        rowGo.transform.SetParent(parent, false);
+        var rRt = rowGo.AddComponent<RectTransform>();
+        rRt.sizeDelta = new Vector2(720f, slotSize);
+
+        var hlg = rowGo.AddComponent<HorizontalLayoutGroup>();
+        hlg.spacing = 10f;
+        hlg.childAlignment = TextAnchor.MiddleLeft;
+        hlg.childControlWidth = false;
+        hlg.childControlHeight = false;
+        hlg.childForceExpandWidth = false;
+        hlg.childForceExpandHeight = false;
+
+        var theme = MedievalUITheme.Load();
+        const int maxPips = 5;
+        float pipSize = slotSize >= 50f ? 8f : 7f;
+        float pipGap = 2f;
+        float pipColumnW = pipSize + 6f;
+
+        pool.Clear();
+        for (int i = 0; i < capacity; i++)
+        {
+            // Outer container holding [Authentic Mediavel.png Wooden Slot] + [Small Square Level Pips right beside it!]
+            var slotGo = new GameObject($"Slot_{i}");
+            slotGo.transform.SetParent(rowGo.transform, false);
+            var sRt = slotGo.AddComponent<RectTransform>();
+            sRt.sizeDelta = new Vector2(slotSize + pipColumnW, slotSize);
+
+            // Wooden Icon Frame (Mediavel_402 square framed slot!)
+            var frameGo = new GameObject("IconFrame");
+            frameGo.transform.SetParent(slotGo.transform, false);
+            var fRt = frameGo.AddComponent<RectTransform>();
+            fRt.anchorMin = new Vector2(0f, 0.5f);
+            fRt.anchorMax = new Vector2(0f, 0.5f);
+            fRt.pivot = new Vector2(0f, 0.5f);
+            fRt.anchoredPosition = Vector2.zero;
+            fRt.sizeDelta = new Vector2(slotSize, slotSize);
+
+            var bg = frameGo.AddComponent<Image>();
+            MedievalUITheme.ApplySliced(bg, theme != null ? theme.squareSlotFrame : null, Color.white, 0.45f);
+            bg.raycastTarget = false;
+
+            var iconGo = new GameObject("Icon");
+            iconGo.transform.SetParent(frameGo.transform, false);
+            var iconImg = iconGo.AddComponent<Image>();
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+            var iRt = iconImg.rectTransform;
+            iRt.anchorMin = new Vector2(0.16f, 0.16f);
+            iRt.anchorMax = new Vector2(0.84f, 0.84f);
+            iRt.offsetMin = Vector2.zero;
+            iRt.offsetMax = Vector2.zero;
+
+            // Vertical column of small square level pips right beside the icon (bottom-to-top)
+            var pipsColGo = new GameObject("LevelPips");
+            pipsColGo.transform.SetParent(slotGo.transform, false);
+            var pRt = pipsColGo.AddComponent<RectTransform>();
+            pRt.anchorMin = new Vector2(0f, 0.5f);
+            pRt.anchorMax = new Vector2(0f, 0.5f);
+            pRt.pivot = new Vector2(0f, 0.5f);
+            pRt.anchoredPosition = new Vector2(slotSize + 4f, 0f);
+            pRt.sizeDelta = new Vector2(pipSize + 2f, slotSize);
+
+            Image[] pips = new Image[maxPips];
+            float totalH = maxPips * pipSize + (maxPips - 1) * pipGap;
+            float startY = -totalH * 0.5f + pipSize * 0.5f;
+
+            for (int p = 0; p < maxPips; p++)
+            {
+                var pipGo = new GameObject($"Pip_{p + 1}");
+                pipGo.transform.SetParent(pipsColGo.transform, false);
+                var pipRt = pipGo.AddComponent<RectTransform>();
+                pipRt.anchorMin = new Vector2(0.5f, 0.5f);
+                pipRt.anchorMax = new Vector2(0.5f, 0.5f);
+                pipRt.pivot = new Vector2(0.5f, 0.5f);
+                pipRt.sizeDelta = new Vector2(pipSize, pipSize);
+                pipRt.anchoredPosition = new Vector2(0f, startY + p * (pipSize + pipGap));
+
+                var pipImg = pipGo.AddComponent<Image>();
+                pipImg.color = GameFeelManager.PaletteEmberGold;
+                pipImg.raycastTarget = false;
+
+                pipGo.SetActive(false);
+                pips[p] = pipImg;
+            }
+
+            slotGo.SetActive(false);
+            pool.Add(new SkillHudSlot
+            {
+                Root = slotGo,
+                FrameImage = bg,
+                IconImage = iconImg,
+                LevelPips = pips
+            });
+        }
+
+        rowGo.SetActive(false);
+        return rowGo;
     }
 
     private void Update()
@@ -388,9 +540,9 @@ public class LevelupManager : MonoBehaviour
 
                 string badge = choice.Level == 0
                     ? "<color=#FFD166>[ NEW ]</color>"
-                    : $"<color=#64F07A>LV {choice.Level}  ->  LV {choice.Level + 1}</color>";
+                    : $"<color=#64F07A>LV {choice.Level} -> {choice.Level + 1}</color>";
 
-                slot.CategoryBadgeText.text = $"{choice.Category}   •   {badge}";
+                slot.CategoryBadgeText.text = $"{choice.Category}  •  {badge}";
                 slot.TitleText.text = choice.Name;
                 slot.TitleText.color = choice.AccentColor;
                 slot.DescriptionText.text = choice.GetNextDescription();
@@ -502,26 +654,67 @@ public class LevelupManager : MonoBehaviour
 
     private void RefreshBuildSummary()
     {
-        if (buildSummaryText == null) return;
+        if (buildHudCanvasGo == null) return;
         if (skillManager == null) skillManager = FindFirstObjectByType<RoguelikeSkillManager>();
         if (skillManager == null) return;
 
         var owned = skillManager.GetAcquiredUpgrades();
-        if (owned.Count == 0)
-        {
-            buildSummaryText.text = "";
-            return;
-        }
+        var lib = SpellVisualLibrary.EnsureInstance();
 
-        StringBuilder sb = new StringBuilder();
-        sb.Append("<b><color=#FFD166>BUILD</color></b>  <size=82%>[LMB/Space: Slash | RMB: Arrow | F: Bomb]</size>\n");
+        int activeIdx = 0;
+        int passiveIdx = 0;
+
         for (int i = 0; i < owned.Count; i++)
         {
-            string hex = ColorUtility.ToHtmlStringRGB(owned[i].AccentColor);
-            sb.Append($"<color=#{hex}>{owned[i].Name}</color> Lv.{owned[i].Level}");
-            if (i < owned.Count - 1) sb.Append("   •   ");
-            if ((i + 1) % 3 == 0 && i < owned.Count - 1) sb.Append("\n");
+            var upg = owned[i];
+            bool isPassive = upg.Category == "PASSIVE";
+            var pool = isPassive ? passiveSkillSlots : activeSkillSlots;
+            int idx = isPassive ? passiveIdx : activeIdx;
+            if (idx >= pool.Count) continue;
+
+            var slot = pool[idx];
+            slot.Root.SetActive(true);
+            if (slot.FrameImage != null) slot.FrameImage.color = Color.white;
+
+            Sprite icon = lib != null ? lib.GetIconForUpgrade(upg.Id) : null;
+            if (icon != null)
+            {
+                slot.IconImage.sprite = icon;
+                slot.IconImage.color = Color.white;
+            }
+            else
+            {
+                slot.IconImage.sprite = GameFeelManager.EnsureInstance().GetSoftCircleSprite();
+                slot.IconImage.color = upg.AccentColor;
+            }
+
+            bool isMax = upg.Level >= upg.MaxLevel;
+            // Starter weapons (Blade & Arrow) start at Lv.1 with 0 upgrades -> show 1 pip after 1st upgrade, up to 4 pips at Lv.5;
+            // Unlocked Spells & Passives show 1 pip at Lv.1, 2 pips at Lv.2 ... 5 pips at Lv.5 (MAX)!
+            int visiblePips = upg.Category == "WEAPON" ? Mathf.Max(0, upg.Level - 1) : upg.Level;
+            Color pipColor = isMax ? GameFeelManager.PaletteEmberGold : upg.AccentColor;
+
+            if (slot.LevelPips != null)
+            {
+                for (int p = 0; p < slot.LevelPips.Length; p++)
+                {
+                    bool showPip = p < visiblePips;
+                    slot.LevelPips[p].gameObject.SetActive(showPip);
+                    if (showPip)
+                    {
+                        slot.LevelPips[p].color = pipColor;
+                    }
+                }
+            }
+
+            if (isPassive) passiveIdx++;
+            else activeIdx++;
         }
-        buildSummaryText.text = sb.ToString();
+
+        for (int i = activeIdx; i < activeSkillSlots.Count; i++) activeSkillSlots[i].Root.SetActive(false);
+        for (int i = passiveIdx; i < passiveSkillSlots.Count; i++) passiveSkillSlots[i].Root.SetActive(false);
+
+        if (activeRowGo != null) activeRowGo.SetActive(activeIdx > 0);
+        if (passiveRowGo != null) passiveRowGo.SetActive(passiveIdx > 0);
     }
 }

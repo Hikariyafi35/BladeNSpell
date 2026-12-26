@@ -105,16 +105,73 @@ public class GoblinKing : BossBase
         if (isDead) yield break;
 
         int bolts = isPhaseTwo ? 5 : 3;
-        float spread = 14f;
+        float spread = 15f;
+        float speed = isPhaseTwo ? 7.8f : 6.5f;
+        var lib = SpellVisualLibrary.EnsureInstance();
+        bool hasCoinBags = lib != null && lib.goblinCoinBagFlyFrames != null && lib.goblinCoinBagFlyFrames.Length > 0;
+
         for (int i = 0; i < bolts; i++)
         {
             float offset = (i - (bolts - 1) * 0.5f) * spread;
             Vector2 dir = Quaternion.Euler(0f, 0f, offset) * baseDir;
-            FireBossProjectile(projectilePrefab, origin, dir, isPhaseTwo ? 7.8f : 6.5f, 2, bossThemeColor);
+            if (hasCoinBags)
+            {
+                StartCoroutine(CoinBagProjectileCoroutine(origin, dir, speed, 2, lib.goblinCoinBagFlyFrames, lib.goblinCoinBagBurstFrames));
+            }
+            else
+            {
+                FireBossProjectile(projectilePrefab, origin, dir, speed, 2, bossThemeColor);
+            }
         }
 
         yield return new WaitForSeconds(0.4f);
         isPerformingAction = false;
+    }
+
+    private IEnumerator CoinBagProjectileCoroutine(Vector3 startPos, Vector2 dir, float speed, int damage, Sprite[] flyFrames, Sprite[] burstFrames)
+    {
+        var go = new GameObject("GoblinCoinBagShot");
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        go.transform.SetPositionAndRotation(startPos, Quaternion.Euler(0f, 0f, angle));
+        go.transform.localScale = Vector3.one * 2.1f;
+
+        var anim = go.AddComponent<SpriteFrameVFX>();
+        anim.Play(flyFrames, 12f, loopAnimation: true, destroyWhenDone: false, sortingLayer: "Player", sortingOrder: 24);
+
+        int scaledDmg = Mathf.Max(1, Mathf.RoundToInt(damage * waveDamageMultiplier));
+        float scaledSpeed = speed * waveSpeedMultiplier;
+        float elapsed = 0f;
+        Vector3 finalPos = startPos;
+
+        while (elapsed < 2.6f && go != null)
+        {
+            float dt = Time.deltaTime;
+            elapsed += dt;
+            go.transform.position += (Vector3)(dir * (scaledSpeed * dt));
+            finalPos = go.transform.position;
+
+            if (player != null && Vector2.Distance(finalPos, player.position) <= 0.72f)
+            {
+                if (player.TryGetComponent<Healthbar>(out var hb))
+                {
+                    hb.TakeDamage(scaledDmg);
+                }
+                break;
+            }
+            yield return null;
+        }
+
+        if (go != null) Destroy(go);
+
+        // Play the Coin Bag golden coin burst explosion animation on hit/impact!
+        if (burstFrames != null && burstFrames.Length > 0)
+        {
+            SpriteFrameVFX.SpawnOneShot(burstFrames, finalPos, 2.3f, 12f, 0f, Color.white, "Player", 28);
+        }
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.SpawnBurst(finalPos, GameFeelManager.PaletteEmberGold, 8, 1.5f, 3.8f, 0.16f, 0.28f);
+        }
     }
 
     private IEnumerator BlinkFlankStrike()

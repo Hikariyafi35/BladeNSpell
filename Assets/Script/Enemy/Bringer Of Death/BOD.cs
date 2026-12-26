@@ -186,14 +186,64 @@ public class BOD : BossBase
             GameFeelManager.Instance.SpawnShockwaveRing(origin, bossThemeColor, 0.3f, 3.2f, 0.3f);
         }
 
+        var lib = SpellVisualLibrary.EnsureInstance();
+        Sprite[] cometFrames = (lib != null && lib.astralMeteorFrames != null && lib.astralMeteorFrames.Length > 0)
+            ? lib.astralMeteorFrames
+            : null;
+        float speed = isPhaseTwo ? 6.5f : 5.3f;
+
         for (int i = 0; i < orbCount; i++)
         {
             float angle = (360f / orbCount) * i * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            FireBossProjectile(null, origin, dir, isPhaseTwo ? 6.5f : 5.3f, 2, bossThemeColor);
+            if (cometFrames != null)
+            {
+                StartCoroutine(AnimatedVoidCometCoroutine(origin, dir, speed, 2, cometFrames));
+            }
+            else
+            {
+                FireBossProjectile(null, origin, dir, speed, 2, bossThemeColor);
+            }
         }
 
         yield return new WaitForSeconds(0.5f);
         isPerformingAction = false;
+    }
+
+    private IEnumerator AnimatedVoidCometCoroutine(Vector3 startPos, Vector2 dir, float speed, int damage, Sprite[] frames)
+    {
+        var go = new GameObject("BODVoidComet");
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 135f;
+        go.transform.SetPositionAndRotation(startPos, Quaternion.Euler(0f, 0f, angle));
+        go.transform.localScale = Vector3.one * 1.15f;
+
+        var anim = go.AddComponent<SpriteFrameVFX>();
+        anim.Play(frames, 14f, loopAnimation: true, destroyWhenDone: false, sortingLayer: "Player", sortingOrder: 24);
+
+        int scaledDmg = Mathf.Max(1, Mathf.RoundToInt(damage * waveDamageMultiplier));
+        float scaledSpeed = speed * waveSpeedMultiplier;
+        float elapsed = 0f;
+        while (elapsed < 3.2f && go != null)
+        {
+            float dt = Time.deltaTime;
+            elapsed += dt;
+            go.transform.position += (Vector3)(dir * (scaledSpeed * dt));
+
+            if (player != null && Vector2.Distance(go.transform.position, player.position) <= 0.72f)
+            {
+                if (player.TryGetComponent<Healthbar>(out var hb))
+                {
+                    hb.TakeDamage(scaledDmg);
+                }
+                if (GameFeelManager.Instance != null)
+                {
+                    GameFeelManager.Instance.SpawnBurst(go.transform.position, bossThemeColor, 10, 1.5f, 4.0f, 0.16f, 0.28f);
+                }
+                Destroy(go);
+                yield break;
+            }
+            yield return null;
+        }
+        if (go != null) Destroy(go);
     }
 }

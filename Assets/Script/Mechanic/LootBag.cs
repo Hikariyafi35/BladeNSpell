@@ -65,7 +65,7 @@ public class LootBag : MonoBehaviour
             }
         }
 
-        // 2. Separate bonus chance (12%, or guaranteed on boss burst) to also drop a Health Potion
+        // 2. Bonus chance (12%, or guaranteed on boss burst) to drop a Health Potion
         if (dropCount > 1 || Random.value < 0.12f)
         {
             Loot healItem = PickHealthLoot();
@@ -75,6 +75,44 @@ public class LootBag : MonoBehaviour
                 SpawnLootObject(healItem, spawnPosition + offset);
             }
         }
+
+        // 3. Fair drop chance for Ulti Bomb Pickup & Half-Black Gem Magnet Potion from Enemies & Bosses!
+        var lib = SpellVisualLibrary.EnsureInstance();
+        if (lib != null)
+        {
+            float bombChance = dropCount > 1 ? 0.28f : 0.024f;
+            if (lib.bombPickupLoot != null && Random.value < bombChance)
+            {
+                SpawnLootObject(lib.bombPickupLoot, spawnPosition + (Vector3)(Random.insideUnitCircle * 0.65f));
+            }
+
+            float magnetChance = dropCount > 1 ? 0.22f : 0.014f;
+            if (lib.magnetPotionLoot != null && Random.value < magnetChance)
+            {
+                SpawnLootObject(lib.magnetPotionLoot, spawnPosition + (Vector3)(Random.insideUnitCircle * 0.65f));
+            }
+        }
+    }
+
+    public static GameObject SpawnSpecialPickup(Loot item, Vector3 pos)
+    {
+        var lib = SpellVisualLibrary.EnsureInstance();
+        GameObject prefab = lib != null ? lib.droppedLootPrefab : null;
+        if (prefab == null || item == null) return null;
+
+        GameObject lootGameObject = PoolManager.EnsureInstance().Spawn(prefab, pos, Quaternion.identity);
+        if (lootGameObject == null) return null;
+
+        if (lootGameObject.TryGetComponent<SpriteRenderer>(out var sr))
+        {
+            sr.sprite = item.lootSprite;
+        }
+
+        if (lootGameObject.TryGetComponent<CollectGems>(out var collectGems))
+        {
+            collectGems.gemLoot = item;
+        }
+        return lootGameObject;
     }
 
     private void SpawnLootObject(Loot item, Vector3 pos)

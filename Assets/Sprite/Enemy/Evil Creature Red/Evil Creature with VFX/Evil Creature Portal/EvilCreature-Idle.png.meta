@@ -1,4 +1,4 @@
-﻿fileFormatVersion: 2
+fileFormatVersion: 2
 guid: 4dbadfbabe2cd7f47b772ebe80ae59f7
 TextureImporter:
   internalIDToNameTable:
@@ -150,19 +150,19 @@ TextureImporter:
       name: EvilCreature-Idle_0
       rect:
         serializedVersion: 2
-        x: 33
-        y: 4
-        width: 24
-        height: 47
+        x: 0
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 9ffe8cd5ffe1c2b20800000000000000
+      spriteID: 4e44311cb430aba41a1c2da5715d1306
       internalID: 3110895524745113593
       vertices: []
       indices: 
@@ -172,19 +172,19 @@ TextureImporter:
       name: EvilCreature-Idle_1
       rect:
         serializedVersion: 2
-        x: 123
-        y: 4
-        width: 24
-        height: 46
+        x: 90
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d05020025a5cd0510800000000000000
+      spriteID: 6a3a3a7266696ea4f82827db7ac890d4
       internalID: 1517085962491004173
       vertices: []
       indices: 
@@ -194,19 +194,19 @@ TextureImporter:
       name: EvilCreature-Idle_2
       rect:
         serializedVersion: 2
-        x: 213
-        y: 4
-        width: 24
-        height: 44
+        x: 180
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d7f1049d48dd4daf0800000000000000
+      spriteID: 1bce0893e47a8f943875a374d13f72d5
       internalID: -372429306514628739
       vertices: []
       indices: 
@@ -216,19 +216,19 @@ TextureImporter:
       name: EvilCreature-Idle_3
       rect:
         serializedVersion: 2
-        x: 303
-        y: 4
-        width: 24
-        height: 45
+        x: 270
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 25b9163681c94d890800000000000000
+      spriteID: 9914277f9b1b7084b9b10ade7babddd3
       internalID: -7434145456321356974
       vertices: []
       indices: 
@@ -238,19 +238,19 @@ TextureImporter:
       name: EvilCreature-Idle_4
       rect:
         serializedVersion: 2
-        x: 393
-        y: 4
-        width: 24
-        height: 46
+        x: 360
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d5012a2796b1d4a40800000000000000
+      spriteID: b1c8de9366676ca4bb5dbbfd68109e85
       internalID: 5353965671722127453
       vertices: []
       indices: 
@@ -260,19 +260,19 @@ TextureImporter:
       name: EvilCreature-Idle_5
       rect:
         serializedVersion: 2
-        x: 483
-        y: 4
-        width: 24
-        height: 47
+        x: 450
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 160720ebc78781d90800000000000000
+      spriteID: ec0633c97053f4d4da9cdad74719dd2b
       internalID: -7126813933154701215
       vertices: []
       indices: 
@@ -282,19 +282,19 @@ TextureImporter:
       name: EvilCreature-Idle_6
       rect:
         serializedVersion: 2
-        x: 573
-        y: 4
-        width: 24
-        height: 47
+        x: 540
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 26e6ffeb1d1ae6e90800000000000000
+      spriteID: 50ed5eceab176654c88945708f2e9c15
       internalID: -7030504046054117790
       vertices: []
       indices: 
@@ -304,19 +304,19 @@ TextureImporter:
       name: EvilCreature-Idle_7
       rect:
         serializedVersion: 2
-        x: 663
-        y: 4
-        width: 24
-        height: 47
+        x: 630
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 1cf4c5aa162eddc00800000000000000
+      spriteID: a0129dfc87d261a42bdd54b3afdb427d
       internalID: 927146007406071745
       vertices: []
       indices: 
@@ -326,7 +326,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 276de2d8c5a4f4f48a085af31c6fb8f8
     internalID: 0
     vertices: []
     indices: 

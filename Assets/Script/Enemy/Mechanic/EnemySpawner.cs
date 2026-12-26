@@ -59,9 +59,11 @@ public class EnemySpawner : MonoBehaviour
     private readonly List<GameObject> validPrefabs = new List<GameObject>();
     private Vector3 lastPlayerPos;
     private Vector2 playerTravelDir = Vector2.right;
+    private Camera cachedMainCam;
 
     private void Start()
     {
+        cachedMainCam = Camera.main;
         if (player == null)
         {
             var playerObj = GameObject.FindGameObjectWithTag("Player");
@@ -163,11 +165,11 @@ public class EnemySpawner : MonoBehaviour
 
     private float GetDynamicSpawnRadius()
     {
-        Camera cam = Camera.main;
-        if (cam != null && cam.orthographic)
+        if (cachedMainCam == null) cachedMainCam = Camera.main;
+        if (cachedMainCam != null && cachedMainCam.orthographic)
         {
-            float halfH = cam.orthographicSize;
-            float halfW = halfH * cam.aspect;
+            float halfH = cachedMainCam.orthographicSize;
+            float halfW = halfH * cachedMainCam.aspect;
             float diag = Mathf.Sqrt(halfW * halfW + halfH * halfH);
             return Mathf.Max(spawnRadius, diag + 2.2f);
         }

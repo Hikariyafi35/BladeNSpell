@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 1207892708952752347}
   - component: {fileID: 7344175115909944876}
   - component: {fileID: 5961237890418110418}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Evil Creature Red
   m_TagString: Enemy
   m_Icon: {fileID: 0}

@@ -58,7 +58,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 1
+    filterMode: 0
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -151,18 +151,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 154
+        y: 160
         width: 56
-        height: 38
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: f2957580c726a8e10800000000000000
+      spriteID: 22bca57516c1cbb44b3bf5008bd279f7
       internalID: 2200679652779317551
       vertices: []
       indices: 
@@ -173,18 +173,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 116
+        y: 128
         width: 56
-        height: 38
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: b2cc308e8a57fe4b0800000000000000
+      spriteID: abd9d647eed68214c8a603ef65320cfb
       internalID: -5408975259141157845
       vertices: []
       indices: 
@@ -195,18 +195,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 78
+        y: 96
         width: 56
-        height: 38
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: e34b784ae1dad04e0800000000000000
+      spriteID: 8e6cb2edf91ad3343a57e1dcd5165c5e
       internalID: -2013763111243762626
       vertices: []
       indices: 
@@ -217,19 +217,41 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 40
+        y: 64
         width: 56
-        height: 38
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 99bfb841e9e04d020800000000000000
+      spriteID: f1e379a4ef1caa84fbacfb292947f806
       internalID: 2365531776388692889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Acid VFX 02Ending_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 32
+        width: 56
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc63e825866ac42449b874e8d466db47
+      internalID: -1645563075
       vertices: []
       indices: 
       edges: []
@@ -254,6 +276,7 @@ TextureImporter:
       Acid VFX 02Ending_1: -5408975259141157845
       Acid VFX 02Ending_2: -2013763111243762626
       Acid VFX 02Ending_3: 2365531776388692889
+      Acid VFX 02Ending_4: -1645563075
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

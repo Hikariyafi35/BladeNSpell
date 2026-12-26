@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 4931962104863733237}
   - component: {fileID: 1282911410683015973}
   - component: {fileID: 5367790077145846917}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Evil Creature Blue
   m_TagString: Enemy
   m_Icon: {fileID: 0}

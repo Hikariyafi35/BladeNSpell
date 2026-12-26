@@ -1,7 +1,7 @@
 using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
 
 public class ClaimScore : MonoBehaviour
 {
@@ -10,67 +10,104 @@ public class ClaimScore : MonoBehaviour
     [SerializeField] private TMP_Text errorMessageText;
     [SerializeField] private GameObject leaderboardPrefab;
 
+    private int cachedScore;
+    private bool isSubmitting;
+    private Button confirmButton;
+
     private void Start()
     {
-        // Jika leaderboard belum ada, instantiate prefab Leaderboard
-        if (LeaderboardManager2.Instance == null)
+        Time.timeScale = 1f;
+        cachedScore = PlayerPrefs.GetInt("CurrentScore", 0);
+
+        if (currentScoreText != null)
         {
-            Instantiate(leaderboardPrefab, Vector3.zero, Quaternion.identity);
+            currentScoreText.text = cachedScore.ToString("N0");
         }
-        // Ambil skor yang disimpan dari PlayerPrefs dan tampilkan
-        int score = PlayerPrefs.GetInt("CurrentScore", 0);
-        currentScoreText.text =  score.ToString();
-        
+
+        if (errorMessageText != null)
+        {
+            errorMessageText.text = string.Empty;
+        }
+
+        var confirmGo = GameObject.Find("Confirm");
+        if (confirmGo != null) confirmButton = confirmGo.GetComponent<Button>();
+
+        if (nameInputField != null)
+        {
+            nameInputField.characterLimit = 3;
+            nameInputField.onValueChanged.AddListener(OnNameChanged);
+            nameInputField.onSubmit.AddListener(_ => OnConfirm());
+            nameInputField.ActivateInputField();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (nameInputField != null)
+        {
+            nameInputField.onValueChanged.RemoveListener(OnNameChanged);
+        }
+    }
+
+    private void OnNameChanged(string raw)
+    {
+        if (nameInputField == null) return;
+        string upper = raw.ToUpperInvariant().Replace(" ", string.Empty);
+        if (upper != raw)
+        {
+            nameInputField.SetTextWithoutNotify(upper);
+        }
+        if (errorMessageText != null && upper.Length == 3)
+        {
+            errorMessageText.text = string.Empty;
+        }
     }
 
     public void OnConfirm()
     {
-        string playerName = nameInputField.text;
+        if (isSubmitting) return;
 
-        // Debugging untuk memastikan apakah referensi valid
-        if (nameInputField != null)
-            Debug.Log("Name input field is valid!");
-        else
-            Debug.LogError("Name input field is null!");
-
-        if (LeaderboardManager2.Instance != null)
+        if (nameInputField == null)
         {
-            Debug.Log("LeaderboardManager2 is initialized.");
-        }
-        else
-        {
-            Debug.LogError("LeaderboardManager2 is null!");
+            Debug.LogError("[ClaimScore] Name input field is not assigned!");
+            return;
         }
 
+        string playerName = nameInputField.text.Trim().ToUpperInvariant();
         if (playerName.Length == 3)
         {
-            // Memastikan leaderboard terhubung
-            if (LeaderboardManager2.Instance != null)
-            {
-                SaveToLeaderboard(playerName, PlayerPrefs.GetInt("CurrentScore"));
-                errorMessageText.text = ""; // Clear error message
-                UnityEngine.SceneManagement.SceneManager.LoadScene("Leaderboard");
-            }
-            else
-            {
-                Debug.LogError("LeaderboardManager2.Instance is still null!");
-                errorMessageText.text = "Error: Leaderboard not initialized.";
-            }
+            StartCoroutine(SubmitAndProceedCoroutine(playerName, cachedScore));
         }
         else
         {
-            errorMessageText.text = "Nama harus terdiri dari 3 huruf!";
+            if (errorMessageText != null)
+            {
+                errorMessageText.color = new Color(0.92f, 0.24f, 0.30f, 1f);
+                errorMessageText.text = "Enter exactly 3 letters!";
+            }
         }
     }
 
-    private void SaveToLeaderboard(string playerName, int score)
+    private IEnumerator SubmitAndProceedCoroutine(string playerName, int score)
     {
-        // Pastikan Instance dari LeaderboardManager2 ada
-        LeaderboardManager2.Instance.AddScore(playerName, score);
+        isSubmitting = true;
+        if (confirmButton != null) confirmButton.interactable = false;
+        if (nameInputField != null) nameInputField.interactable = false;
+
+        if (errorMessageText != null)
+        {
+            errorMessageText.color = new Color(0.96f, 0.78f, 0.30f, 1f);
+            errorMessageText.text = "SUBMITTING TO GLOBAL HALL OF FAME...";
+        }
+
+        yield return LeaderboardManager2.SubmitEntryLiveCoroutine(playerName, score);
+
+        SceneTransitionManager.LoadScene("Leaderboard");
     }
 
     public void OnExit()
     {
-        UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        if (isSubmitting) return;
+        SceneTransitionManager.LoadScene("MainMenu");
     }
 }

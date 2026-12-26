@@ -142,7 +142,7 @@ GameObject:
   - component: {fileID: 3248886752584281737}
   - component: {fileID: 7191763284704154297}
   - component: {fileID: 729347066101987558}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Bringer Of Death
   m_TagString: Enemy
   m_Icon: {fileID: 0}

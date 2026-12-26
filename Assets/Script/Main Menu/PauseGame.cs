@@ -5,22 +5,35 @@ public class PauseGame : MonoBehaviour
 {
     public GameObject pauseCanvas;
     private bool isPaused;
+    private LevelupManager cachedLevelUpManager;
+
+    public bool IsPaused => isPaused;
 
     private void Start()
     {
+        cachedLevelUpManager = FindFirstObjectByType<LevelupManager>(FindObjectsInactive.Include);
         if (pauseCanvas != null)
         {
             pauseCanvas.SetActive(false);
         }
     }
 
+    private void OnDestroy()
+    {
+        isPaused = false;
+    }
+
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            // Do not allow ESC to toggle pause while level-up card selection is open
-            var lvlMgr = FindFirstObjectByType<LevelupManager>();
-            if (lvlMgr != null && lvlMgr.IsOpen) return;
+            // Do not allow ESC to toggle pause while level-up card selection or Game Over is active
+            if (cachedLevelUpManager == null)
+            {
+                cachedLevelUpManager = FindFirstObjectByType<LevelupManager>(FindObjectsInactive.Include);
+            }
+            if (cachedLevelUpManager != null && cachedLevelUpManager.IsOpen) return;
+            if (GameFeelManager.Instance != null && GameFeelManager.Instance.IsGameOver) return;
 
             if (isPaused)
             {
@@ -35,6 +48,8 @@ public class PauseGame : MonoBehaviour
 
     public void Pause()
     {
+        if (GameFeelManager.Instance != null && GameFeelManager.Instance.IsGameOver) return;
+
         isPaused = true;
         if (GameFeelManager.Instance != null)
         {
@@ -69,17 +84,15 @@ public class PauseGame : MonoBehaviour
         }
     }
 
+    public void RestartGame()
+    {
+        isPaused = false;
+        SceneTransitionManager.LoadScene("InGame");
+    }
+
     public void QuitGame()
     {
         isPaused = false;
-        if (GameFeelManager.Instance != null)
-        {
-            GameFeelManager.Instance.ResetTimeLocks();
-        }
-        else
-        {
-            Time.timeScale = 1f;
-        }
-        SceneManager.LoadScene("MainMenu");
+        SceneTransitionManager.LoadScene("MainMenu");
     }
 }

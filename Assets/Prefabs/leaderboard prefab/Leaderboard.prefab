@@ -44,16 +44,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 019b95dcf9b65f84da49eb86c5e89a7d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  nameTexts:
-  - {fileID: 941676966590214021, guid: f7e5972cb824ef14a96844445491537d, type: 3}
-  - {fileID: 3131743913123222107, guid: 5afe8e386fc565a41a24f15814cb8d35, type: 3}
-  - {fileID: 7665478179783447521, guid: 44c8c0202b23fe248814bdc8e422b7d2, type: 3}
-  - {fileID: 1528804387583490346, guid: 045e56256d4211b4d90118bf298132a6, type: 3}
-  - {fileID: 7897369163464643574, guid: e2c5bbe6e6783f24e91dd4ba76127ef7, type: 3}
-  scoreTexts:
-  - {fileID: 3935179027247051782, guid: a6904f9c46d7a614d9b44b821e55e5d1, type: 3}
-  - {fileID: 6911827111006578710, guid: 53c4ffe292ee81a4f8a5b9d54dab1d59, type: 3}
-  - {fileID: 8852241600106655669, guid: e26b54796870a8545a62f8fba6703430, type: 3}
-  - {fileID: 3246409755859746623, guid: 48eaf1e97b65ea043a8374d8a607117c, type: 3}
-  - {fileID: 8843731824401578713, guid: 2f24e67fac7650c43b28e9e7702b513e, type: 3}
-  confirmResetCanvas: {fileID: 5739030435275749261, guid: 2d6cc6b23b6c05b408e2abf81aa384a0, type: 3}
+  nameTexts: []
+  scoreTexts: []

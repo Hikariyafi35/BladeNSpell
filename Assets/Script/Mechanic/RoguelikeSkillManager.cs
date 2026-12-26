@@ -42,7 +42,7 @@ public class RoguelikeUpgradeData
                 : $"Wider blade slash, faster swing & +25% damage (Lv {next})",
             RoguelikeUpgradeId.MagicArrowVolley => next switch
             {
-                2 => "Evolves Arrows into ARCANE BLUE ARROWS! Fires 2 piercing shots",
+                2 => "Unlocks Auto-Arrow Volley + Arcane Blue Arrows! Fires 2 piercing shots",
                 3 => "Evolves Arrows into VOID PHANTOM ARROWS! Fires 2 heavy piercing shots",
                 _ => $"Auto-fires {1 + next / 2} evolved piercing Magic Arrows at nearest foe"
             },
@@ -113,7 +113,19 @@ public class RoguelikeSkillManager : MonoBehaviour
     private readonly List<OrbitingBladeOrb> activeOrbiters = new List<OrbitingBladeOrb>();
     private float orbitAngle;
 
+    public const int MaxSpellSlots = 5;
+
     public int MagicArrowLevel => upgrades.TryGetValue(RoguelikeUpgradeId.MagicArrowVolley, out var d) ? d.Level : 1;
+
+    public int GetOwnedSpellCount()
+    {
+        int count = 0;
+        for (int i = 0; i < upgradeList.Count; i++)
+        {
+            if (upgradeList[i].Category == "SPELL" && upgradeList[i].Level > 0) count++;
+        }
+        return count;
+    }
 
     private void Awake()
     {
@@ -128,10 +140,11 @@ public class RoguelikeSkillManager : MonoBehaviour
 
         AutoResolveNativeSpellPrefabs();
 
-        // Starter kit: Blade Mastery + Magic Arrow + Thunder Call
+        // Early game default state: ONLY manual Blade Slash (LMB/Space) & manual Magic Arrow (RMB)!
+        // Spells (including Thunder Call / Lightning) stay locked (Level 0) until unlocked via Level-Up!
         upgrades[RoguelikeUpgradeId.BladeMastery].Level = 1;
         upgrades[RoguelikeUpgradeId.MagicArrowVolley].Level = 1;
-        upgrades[RoguelikeUpgradeId.ThunderCall].Level = 1;
+        upgrades[RoguelikeUpgradeId.ThunderCall].Level = 0;
         if (meleeAttack != null) meleeAttack.BladeSkillLevel = 1;
     }
 
@@ -215,16 +228,22 @@ public class RoguelikeSkillManager : MonoBehaviour
 
     public List<RoguelikeUpgradeData> GetRandomChoices(int count = 3)
     {
+        bool spellSlotsFull = GetOwnedSpellCount() >= MaxSpellSlots;
         List<RoguelikeUpgradeData> activeCandidates = new List<RoguelikeUpgradeData>();
         List<RoguelikeUpgradeData> passiveCandidates = new List<RoguelikeUpgradeData>();
 
         for (int i = 0; i < upgradeList.Count; i++)
         {
-            if (upgradeList[i].Level >= upgradeList[i].MaxLevel) continue;
-            if (upgradeList[i].Category == "SPELL" || upgradeList[i].Category == "WEAPON")
-                activeCandidates.Add(upgradeList[i]);
+            var upg = upgradeList[i];
+            if (upg.Level >= upg.MaxLevel) continue;
+
+            // Enforce Max 5 distinct Spell variations: once 5 spells are owned, only offer upgrades to owned spells!
+            if (spellSlotsFull && upg.Category == "SPELL" && upg.Level == 0) continue;
+
+            if (upg.Category == "SPELL" || upg.Category == "WEAPON")
+                activeCandidates.Add(upg);
             else
-                passiveCandidates.Add(upgradeList[i]);
+                passiveCandidates.Add(upg);
         }
 
         ShuffleList(activeCandidates);
@@ -353,8 +372,9 @@ public class RoguelikeSkillManager : MonoBehaviour
 
     private void TickMagicArrow(float dt, float cdMult)
     {
+        // Level 1 is manual RMB / Touch Arrow only; Auto-Arrow Volley unlocks at Level 2+ (just like Auto-Slash!)
         int lv = upgrades[RoguelikeUpgradeId.MagicArrowVolley].Level;
-        if (lv <= 0 || rangeAttack == null) return;
+        if (lv < 2 || rangeAttack == null) return;
 
         float interval = Mathf.Max(0.30f, (1.12f - lv * 0.12f) * cdMult);
         arrowTimer += dt;
@@ -860,6 +880,7 @@ public class RoguelikeSkillManager : MonoBehaviour
         var lib = SpellVisualLibrary.EnsureInstance();
         Sprite[] splashFrames = lib.acidSplashFrames;
         Sprite[] streamFrames = lib.acidStreamFrames;
+        Sprite[] endingFrames = lib.acidEndingFrames;
         Color toxicCol = new Color(0.42f, 0.96f, 0.34f, 0.95f);
 
         for (int i = 0; i < targets.Count; i++)
@@ -867,17 +888,23 @@ public class RoguelikeSkillManager : MonoBehaviour
             if (targets[i] == null || !targets[i].IsAlive) continue;
             Vector3 pos = targets[i].DamageTransform.position;
 
+            // Acid VFX 01: bubbling toxic acid explosion on target
             if (splashFrames != null && splashFrames.Length > 0)
             {
                 SpriteFrameVFX.SpawnOneShot(splashFrames, pos, 2.3f + lv * 0.16f, 20f, 0f, Color.white, "Player", 40);
             }
 
-            if (lv >= 3 && streamFrames != null && streamFrames.Length > 0)
+            // Acid VFX 02Repeatable + Acid VFX 02Ending: toxic acid jet streaming toward target & dissipating cleanly!
+            Vector2 dir = ((Vector2)(pos - transform.position)).normalized;
+            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            Vector3 midPos = Vector3.Lerp(transform.position, pos, 0.55f);
+            if (streamFrames != null && streamFrames.Length > 0)
             {
-                Vector2 dir = ((Vector2)(pos - transform.position)).normalized;
-                float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-                Vector3 midPos = Vector3.Lerp(transform.position, pos, 0.55f);
-                SpriteFrameVFX.SpawnOneShot(streamFrames, midPos, 1.9f, 24f, angle, Color.white, "Player", 39);
+                SpriteFrameVFX.SpawnOneShot(streamFrames, midPos, 1.8f + lv * 0.12f, 24f, angle, Color.white, "Player", 39);
+            }
+            if (endingFrames != null && endingFrames.Length > 0)
+            {
+                StartCoroutine(SpawnDelayedAcidEnding(midPos, angle, 1.8f + lv * 0.12f, 0.38f, endingFrames));
             }
 
             if (GameFeelManager.Instance != null)
@@ -888,6 +915,15 @@ public class RoguelikeSkillManager : MonoBehaviour
 
             ApplySpellAoEDamage(pos, radius, baseDmg, 2.2f, applySlow: true, slowDuration: 2.2f + lv * 0.3f);
             yield return new WaitForSeconds(0.09f);
+        }
+    }
+
+    private IEnumerator SpawnDelayedAcidEnding(Vector3 pos, float angle, float scale, float delay, Sprite[] endingFrames)
+    {
+        yield return new WaitForSeconds(delay);
+        if (endingFrames != null && endingFrames.Length > 0)
+        {
+            SpriteFrameVFX.SpawnOneShot(endingFrames, pos, scale, 18f, angle, Color.white, "Player", 39);
         }
     }
 

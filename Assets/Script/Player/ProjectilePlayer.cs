@@ -162,6 +162,14 @@ public class ProjectilePlayer : MonoBehaviour, IPoolable
     {
         if (col == null || col.CompareTag("Player")) return;
 
+        // Ignore child attack-sensor triggers on bosses/enemies (e.g. MeleeAttackArea, melee aim)
+        // so arrows only register impact on the actual enemy/boss body collider!
+        if (col.isTrigger && col.GetComponent<IDamageable>() == null)
+        {
+            if (col.CompareTag("wall")) DespawnSelf();
+            return;
+        }
+
         IDamageable target = col.GetComponent<IDamageable>() ?? col.GetComponentInParent<IDamageable>();
         if (target == null || !target.IsAlive)
         {
@@ -182,6 +190,15 @@ public class ProjectilePlayer : MonoBehaviour, IPoolable
                 ? GameFeelManager.PaletteVoidViolet
                 : (currentArrowTier == 2 ? GameFeelManager.PaletteArcaneCyan : new Color(1f, 0.52f, 0.14f, 1f));
             GameFeelManager.Instance.SpawnBurst(transform.position, burstCol, 7, 1.5f, 3.8f, 0.15f, 0.26f);
+        }
+
+        // Bosses (King Slime, Bringer of Death, Evil Creatures, Golem, etc.) have heavy bodies
+        // that ALWAYS stop and destroy arrows on impact instead of letting arrows pass straight through!
+        bool isBoss = target is IBoss || target.DamageTransform.GetComponent<BossBase>() != null;
+        if (isBoss)
+        {
+            DespawnSelf();
+            return;
         }
 
         remainingPierce--;

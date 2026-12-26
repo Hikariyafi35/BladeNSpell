@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 4282887038958772601}
   - component: {fileID: 1977432751348628589}
   - component: {fileID: 182805631644914945}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Fire Worm
   m_TagString: Enemy
   m_Icon: {fileID: 0}
@@ -113,7 +113,7 @@ Rigidbody2D:
   m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
-  m_GravityScale: 1
+  m_GravityScale: 0
   m_Material: {fileID: 6200000, guid: 75ed8d33707b628408c3d4a19a7b32d0, type: 2}
   m_IncludeLayers:
     serializedVersion: 2

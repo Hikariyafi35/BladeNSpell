@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 6452857091779872744}
   - component: {fileID: 5300151805609339100}
   - component: {fileID: 7852663129304760562}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Elder Slime
   m_TagString: Enemy
   m_Icon: {fileID: 0}

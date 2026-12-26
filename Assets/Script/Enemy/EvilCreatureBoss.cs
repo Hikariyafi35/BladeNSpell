@@ -130,6 +130,18 @@ public class EvilCreatureBoss : BossBase
 
         Vector3 slashCenter = transform.position + (Vector3)(toPlayer * 1.9f);
         float slashRadius = isPhaseTwo ? 3.0f : 2.5f;
+
+        // Spawn Evil Creature's themed Energy Blade Crescent VFX sweeping out in sync with Attack1!
+        var lib = SpellVisualLibrary.EnsureInstance();
+        if (lib != null && lib.voidCrescentFrames != null && lib.voidCrescentFrames.Length > 0)
+        {
+            float slashAngle = Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg;
+            Color tint = variant == EvilCreatureVariant.Red
+                ? new Color(1f, 0.35f, 0.32f, 1f)
+                : new Color(0.32f, 0.85f, 1f, 1f);
+            SpriteFrameVFX.SpawnOneShot(lib.voidCrescentFrames, slashCenter, 2.2f, 24f, slashAngle, tint, "Player", 38);
+        }
+
         yield return PerformTelegraphedSlam(slashCenter, slashRadius, 0.55f, variant == EvilCreatureVariant.Red ? 4 : 3, bossThemeColor);
 
         // Dash slightly forward with the slash

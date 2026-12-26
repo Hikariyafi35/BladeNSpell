@@ -63,6 +63,9 @@ public class GameFeelManager : MonoBehaviour
     private Sprite ringSprite;
 
     public bool IsGameplayFrozen => isPaused || isLevelUpPaused || isGameOver;
+    public bool IsPaused => isPaused;
+    public bool IsLevelUpPaused => isLevelUpPaused;
+    public bool IsGameOver => isGameOver;
 
     public static GameFeelManager EnsureInstance()
     {
@@ -290,23 +293,27 @@ public class GameFeelManager : MonoBehaviour
         bannerGroup.interactable = false;
         bannerGroup.blocksRaycasts = false;
 
+        var theme = MedievalUITheme.Load();
         var bgImg = bannerGo.AddComponent<Image>();
-        bgImg.color = new Color(0.06f, 0.08f, 0.14f, 0.78f);
+        MedievalUITheme.ApplySliced(bgImg, theme != null ? theme.ribbonBanner : null, Color.white, 0.28f);
         bgImg.raycastTarget = false;
 
         var textGo = new GameObject("BannerText");
         textGo.transform.SetParent(bannerGo.transform, false);
         bannerText = textGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(bannerText, bold: true);
         bannerText.alignment = TextAlignmentOptions.Center;
-        bannerText.fontSize = 44f;
-        bannerText.fontStyle = FontStyles.Bold;
+        bannerText.fontSize = 34f;
+        bannerText.enableAutoSizing = true;
+        bannerText.fontSizeMin = 20f;
+        bannerText.fontSizeMax = 34f;
         bannerText.color = PaletteEmberGold;
         bannerText.raycastTarget = false;
         var textRect = bannerText.rectTransform;
         textRect.anchorMin = Vector2.zero;
         textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(20f, 10f);
-        textRect.offsetMax = new Vector2(-20f, -10f);
+        textRect.offsetMin = new Vector2(48f, 10f);
+        textRect.offsetMax = new Vector2(-48f, -10f);
 
         bannerGo.SetActive(false);
     }

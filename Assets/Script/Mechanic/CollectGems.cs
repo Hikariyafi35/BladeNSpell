@@ -1,7 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class CollectGems : MonoBehaviour, IPoolable
 {
+    public static readonly List<CollectGems> ActivePotions = new List<CollectGems>();
+    public static readonly List<CollectGems> ActiveExpGems = new List<CollectGems>();
+
     public Loot gemLoot;
 
     [Header("Vampire Survivors Magnet Feel")]
@@ -11,7 +15,11 @@ public class CollectGems : MonoBehaviour, IPoolable
 
     private Transform playerTransform;
     private Character playerCharacter;
+    private Healthbar playerHealthbar;
     private bool isMagnetized;
+    private bool isGlobalVacuumed;
+    private bool registeredAsPotion;
+    private bool registeredAsExpGem;
     private float currentPullSpeed;
     private float lifeTimer;
     private float bobPhase;
@@ -38,12 +46,54 @@ public class CollectGems : MonoBehaviour, IPoolable
         {
             playerTransform = playerObj.transform;
             playerCharacter = playerObj.GetComponent<Character>();
+            playerHealthbar = playerObj.GetComponent<Healthbar>();
         }
+    }
+
+    private void OnDisable()
+    {
+        UnregisterLists();
+    }
+
+    private void UnregisterLists()
+    {
+        if (registeredAsPotion)
+        {
+            ActivePotions.Remove(this);
+            registeredAsPotion = false;
+        }
+        if (registeredAsExpGem)
+        {
+            ActiveExpGems.Remove(this);
+            registeredAsExpGem = false;
+        }
+    }
+
+    /// <summary>
+    /// Triggered by picking up the Half-Black Magnet Potion:
+    /// Vacuums EVERY dropped EXP gem across the entire arena straight into the player!
+    /// </summary>
+    public static int TriggerGlobalGemMagnet()
+    {
+        int pulled = 0;
+        for (int i = ActiveExpGems.Count - 1; i >= 0; i--)
+        {
+            var gem = ActiveExpGems[i];
+            if (gem == null || !gem.gameObject.activeInHierarchy) continue;
+            gem.isMagnetized = true;
+            gem.isGlobalVacuumed = true;
+            gem.bounceTimer = 0f;
+            gem.lifeTimer = Mathf.Max(gem.lifeTimer, 15f);
+            gem.currentPullSpeed = Mathf.Max(gem.currentPullSpeed, 15f);
+            pulled++;
+        }
+        return pulled;
     }
 
     public void OnSpawnFromPool()
     {
         isMagnetized = false;
+        isGlobalVacuumed = false;
         currentPullSpeed = magnetStartSpeed;
         lifeTimer = maxLifetime;
         bobPhase = Random.Range(0f, Mathf.PI * 2f);
@@ -59,11 +109,28 @@ public class CollectGems : MonoBehaviour, IPoolable
     public void OnReturnToPool()
     {
         isMagnetized = false;
+        isGlobalVacuumed = false;
+        UnregisterLists();
         gemLoot = null;
     }
 
     private void Update()
     {
+        if (gemLoot != null)
+        {
+            bool isSpecial = gemLoot.healthAmount > 0 || gemLoot.specialEffect != LootEffectType.None;
+            if (!registeredAsPotion && isSpecial)
+            {
+                registeredAsPotion = true;
+                if (!ActivePotions.Contains(this)) ActivePotions.Add(this);
+            }
+            if (!registeredAsExpGem && gemLoot.expAmount > 0)
+            {
+                registeredAsExpGem = true;
+                if (!ActiveExpGems.Contains(this)) ActiveExpGems.Add(this);
+            }
+        }
+
         float dt = Time.deltaTime;
         lifeTimer -= dt;
         if (lifeTimer <= 0f)
@@ -98,7 +165,8 @@ public class CollectGems : MonoBehaviour, IPoolable
 
         if (isMagnetized)
         {
-            currentPullSpeed += magnetAcceleration * dt;
+            float accel = isGlobalVacuumed ? magnetAcceleration * 2.4f : magnetAcceleration;
+            currentPullSpeed += accel * dt;
             transform.position = Vector3.MoveTowards(transform.position, playerTransform.position, currentPullSpeed * dt);
         }
         else
@@ -113,8 +181,8 @@ public class CollectGems : MonoBehaviour, IPoolable
     {
         if (other == null || !other.CompareTag("Player")) return;
 
-        Character character = other.GetComponent<Character>();
-        Healthbar healthbar = other.GetComponent<Healthbar>();
+        Character character = playerCharacter != null ? playerCharacter : other.GetComponent<Character>();
+        Healthbar healthbar = playerHealthbar != null ? playerHealthbar : other.GetComponent<Healthbar>();
 
         if (character != null && gemLoot != null)
         {
@@ -139,6 +207,30 @@ public class CollectGems : MonoBehaviour, IPoolable
                 if (AudioManager.Instance != null)
                 {
                     AudioManager.Instance.PlaySFX("drink potion", 0.96f, 1.06f, 0.85f);
+                }
+            }
+
+            if (gemLoot.specialEffect == LootEffectType.ArcaneBomb)
+            {
+                Bomb.TriggerGlobalBombBlast(transform.position);
+                if (GameFeelManager.Instance != null)
+                {
+                    GameFeelManager.Instance.ShowBanner("ARCANE BOMB!", GameFeelManager.PaletteEmberGold, 1.1f);
+                }
+            }
+            else if (gemLoot.specialEffect == LootEffectType.GemMagnet)
+            {
+                int count = TriggerGlobalGemMagnet();
+                if (AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.PlaySFX("drink potion", 1.12f, 1.24f, 0.9f);
+                }
+                if (GameFeelManager.Instance != null)
+                {
+                    GameFeelManager.Instance.SpawnShockwaveRing(transform.position, GameFeelManager.PaletteVoidViolet, 0.4f, 12f, 0.45f);
+                    GameFeelManager.Instance.SpawnShockwaveRing(transform.position, GameFeelManager.PaletteArcaneCyan, 0.3f, 8f, 0.38f);
+                    GameFeelManager.Instance.SpawnBurst(transform.position, GameFeelManager.PaletteArcaneCyan, 22, 2.2f, 6.0f, 0.24f, 0.48f);
+                    GameFeelManager.Instance.ShowBanner(count > 0 ? $"GEM MAGNET! ({count} GEMS)" : "GEM MAGNET!", GameFeelManager.PaletteArcaneCyan, 1.15f);
                 }
             }
         }

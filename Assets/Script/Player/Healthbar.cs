@@ -45,7 +45,15 @@ public class Healthbar : MonoBehaviour
 
         targetHealthFill = 1f;
         targetShieldFill = 0f;
-        if (healthBar != null) healthBar.fillAmount = 1f;
+        if (healthBar != null)
+        {
+            healthBar.fillAmount = 1f;
+            // Hide legacy world-space healthbar under the knight since PlayerStatusFrame (Mediavel_72) shows HP at Top-Left!
+            if (healthBar.canvas != null && healthBar.canvas.renderMode == RenderMode.WorldSpace)
+            {
+                healthBar.canvas.gameObject.SetActive(false);
+            }
+        }
         if (shieldBar != null) shieldBar.fillAmount = 0f;
 
         if (gameOverCanvas != null)
@@ -233,6 +241,18 @@ public class Healthbar : MonoBehaviour
     {
         if (isDead) return;
         isDead = true;
+
+        if (ScoreManager.Instance != null)
+        {
+            ScoreManager.Instance.FlushScoreToDisk();
+        }
+
+        // Ensure pause menu is closed if death occurred on the same frame
+        var pauseMgr = FindFirstObjectByType<PauseGame>();
+        if (pauseMgr != null && pauseMgr.pauseCanvas != null && pauseMgr.pauseCanvas.activeSelf)
+        {
+            pauseMgr.pauseCanvas.SetActive(false);
+        }
 
         if (AudioManager.Instance != null && AudioManager.Instance.musicSource != null)
         {

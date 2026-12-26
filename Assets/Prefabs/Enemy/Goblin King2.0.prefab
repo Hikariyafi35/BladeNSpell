@@ -173,7 +173,7 @@ GameObject:
   - component: {fileID: 9039535794109067868}
   - component: {fileID: 7569534284674236479}
   - component: {fileID: 4841863674757666099}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Goblin King2.0
   m_TagString: Enemy
   m_Icon: {fileID: 0}
@@ -319,7 +319,7 @@ Rigidbody2D:
   m_Interpolate: 0
   m_SleepingMode: 1
   m_CollisionDetection: 0
-  m_Constraints: 0
+  m_Constraints: 4
 --- !u!114 &7569534284674236479
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -51,7 +51,19 @@ public class SpellVisualLibrary : MonoBehaviour
     public Sprite[] healAuraFrames;
     public Sprite[] acidSplashFrames;
     public Sprite[] acidStreamFrames;
+    public Sprite[] acidEndingFrames;
     public Sprite[] bodVoidHandFrames;
+
+    [Header("Boss Skill Sprite Sheets")]
+    public Sprite[] goblinCoinBagFlyFrames;
+    public Sprite[] goblinCoinBagBurstFrames;
+
+    [Header("Chest & Special Pickup Items")]
+    public Sprite[] chestSheetFrames;     // Assets/Sprite/Chests.png (4 variants x 10 frames = 40)
+    public GameObject droppedLootPrefab;  // Prefab used by LootBag / TreasureChest to spawn pickups
+    public Loot healthPotionLoot;         // HP potion.asset
+    public Loot bombPickupLoot;           // BombPickup.asset (Ulti Bomb item!)
+    public Loot magnetPotionLoot;         // MagnetPotion.asset (Half-Black Gem Magnet Potion!)
 
     [Header("Level-Up Card UI Assets")]
     public Sprite medievalCardFrame;
@@ -93,30 +105,54 @@ public class SpellVisualLibrary : MonoBehaviour
 
     public void EnsurePopulatedInEditor()
     {
+        PopulateInEditor(forceRefresh: false);
+    }
+
+    public void ForceRepopulateInEditor()
+    {
+        PopulateInEditor(forceRefresh: true);
+    }
+
+    private void PopulateInEditor(bool forceRefresh)
+    {
 #if UNITY_EDITOR
-        if (arrowTier2FireFrames == null || arrowTier2FireFrames.Length == 0)
+        if (forceRefresh || arrowTier2FireFrames == null || arrowTier2FireFrames.Length == 0)
             arrowTier2FireFrames = LoadSpritesFromFolder("Assets/Sprite/Effect/Projectile/Magic Arrow/1");
-        if (arrowTier3VoidFrames == null || arrowTier3VoidFrames.Length == 0)
+        if (forceRefresh || arrowTier3VoidFrames == null || arrowTier3VoidFrames.Length == 0)
             arrowTier3VoidFrames = LoadSpritesFromFolder("Assets/Sprite/Effect/Projectile/Magic Arrow/3");
 
-        if (astralMeteorFrames == null || astralMeteorFrames.Length == 0)
+        if (forceRefresh || astralMeteorFrames == null || astralMeteorFrames.Length == 0)
             astralMeteorFrames = LoadSpritesFromSheet("Assets/Sprite/Effect/Projectile/sprite-sheet.png");
-        if (voidCrescentFrames == null || voidCrescentFrames.Length == 0)
+        if (forceRefresh || voidCrescentFrames == null || voidCrescentFrames.Length == 0)
             voidCrescentFrames = LoadSpritesFromSheet("Assets/Sprite/Effect/Projectile/sprite-sheet 1.png");
-        if (iceShatterFrames == null || iceShatterFrames.Length == 0)
+        if (forceRefresh || iceShatterFrames == null || iceShatterFrames.Length == 0)
             iceShatterFrames = LoadSpritesFromSheet("Assets/Sprite/Effect/Projectile/Wizard-Attack01_Effect.png");
-        if (fireballFrames == null || fireballFrames.Length == 0)
+        if (forceRefresh || fireballFrames == null || fireballFrames.Length == 0)
             fireballFrames = LoadSpritesFromSheet("Assets/Sprite/Effect/Projectile/Wizard-Attack02_Effect.png");
-        if (holySmiteFrames == null || holySmiteFrames.Length == 0)
+        if (forceRefresh || holySmiteFrames == null || holySmiteFrames.Length == 0)
             holySmiteFrames = LoadSpritesFromSheet("Assets/Sprite/Effect/Projectile/Priest-Attack_effect.png");
-        if (healAuraFrames == null || healAuraFrames.Length == 0)
+        if (forceRefresh || healAuraFrames == null || healAuraFrames.Length == 0)
             healAuraFrames = LoadSpritesFromSheet("Assets/Sprite/Effect/Projectile/Priest-Heal_Effect.png");
-        if (acidSplashFrames == null || acidSplashFrames.Length == 0)
+        if (forceRefresh || acidSplashFrames == null || acidSplashFrames.Length == 0)
             acidSplashFrames = LoadSpritesFromSheet("Assets/Sprite/Effect/Projectile/Acid VFX 01.png");
-        if (acidStreamFrames == null || acidStreamFrames.Length == 0)
+        if (forceRefresh || acidStreamFrames == null || acidStreamFrames.Length == 0)
             acidStreamFrames = LoadSpritesFromSheet("Assets/Sprite/Effect/Projectile/Acid VFX 02Repeatable.png");
+        if (forceRefresh || acidEndingFrames == null || acidEndingFrames.Length == 0)
+            acidEndingFrames = LoadSpritesFromSheet("Assets/Sprite/Effect/Projectile/Acid VFX 02Ending.png");
 
-        if (bodVoidHandFrames == null || bodVoidHandFrames.Length == 0)
+        if (forceRefresh || goblinCoinBagFlyFrames == null || goblinCoinBagFlyFrames.Length == 0 || goblinCoinBagBurstFrames == null || goblinCoinBagBurstFrames.Length == 0)
+        {
+            Sprite[] bags = LoadSpritesFromSheet("Assets/Sprite/Enemy/Boss/Goblin King/Coin Bag Sprite Sheet.png");
+            if (bags.Length >= 6)
+            {
+                goblinCoinBagFlyFrames = new Sprite[3];
+                goblinCoinBagBurstFrames = new Sprite[3];
+                Array.Copy(bags, 0, goblinCoinBagFlyFrames, 0, 3);
+                Array.Copy(bags, 3, goblinCoinBagBurstFrames, 0, 3);
+            }
+        }
+
+        if (forceRefresh || bodVoidHandFrames == null || bodVoidHandFrames.Length == 0)
         {
             Sprite[] bod = LoadSpritesFromSheet("Assets/Sprite/Enemy/Boss/Bringer Of Death/Bringer-of-Death-SpritSheet.png");
             if (bod.Length >= 64)
@@ -126,14 +162,51 @@ public class SpellVisualLibrary : MonoBehaviour
             }
         }
 
-        if (medievalCardFrame == null)
+        if (forceRefresh || medievalCardFrame == null)
         {
-            Sprite[] uiSprites = LoadSpritesFromSheet("Assets/Sprite/UI/MediavelFree.png");
-            medievalCardFrame = uiSprites.FirstOrDefault(s => s.name == "MediavelFree_0")
-                ?? (uiSprites.Length > 0 ? uiSprites[0] : null);
+            var theme = MedievalUITheme.Load();
+            if (theme != null && theme.hangingCardFrame != null)
+            {
+                medievalCardFrame = theme.hangingCardFrame;
+            }
+            else
+            {
+                Sprite[] uiSprites = LoadSpritesFromSheet("Assets/Sprite/UI/Mediavel.png");
+                medievalCardFrame = uiSprites.FirstOrDefault(s => s.name == "Mediavel_248");
+            }
         }
 
-        if (skillIcons == null || skillIcons.Length < CuratedIconIndices.Length)
+        if (forceRefresh || chestSheetFrames == null || chestSheetFrames.Length < 40)
+        {
+            chestSheetFrames = LoadSpritesFromSheet("Assets/Sprite/Chests.png");
+        }
+        if (forceRefresh || healthPotionLoot == null)
+        {
+            healthPotionLoot = AssetDatabase.LoadAssetAtPath<Loot>("Assets/Prefabs/loot/HP potion.asset");
+        }
+        if (forceRefresh || bombPickupLoot == null)
+        {
+            bombPickupLoot = AssetDatabase.LoadAssetAtPath<Loot>("Assets/Prefabs/loot/BombPickup.asset");
+        }
+        if (forceRefresh || magnetPotionLoot == null)
+        {
+            magnetPotionLoot = AssetDatabase.LoadAssetAtPath<Loot>("Assets/Prefabs/loot/MagnetPotion.asset");
+        }
+        if (forceRefresh || droppedLootPrefab == null)
+        {
+            var lootGuids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" });
+            foreach (var lg in lootGuids)
+            {
+                var p = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(lg));
+                if (p != null && p.GetComponent<CollectGems>() != null)
+                {
+                    droppedLootPrefab = p;
+                    break;
+                }
+            }
+        }
+
+        if (forceRefresh || skillIcons == null || skillIcons.Length < CuratedIconIndices.Length)
         {
             skillIcons = LoadCuratedIconsFromSheet("Assets/Sprite/icon/64x64.png");
         }

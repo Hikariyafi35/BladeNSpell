@@ -10,6 +10,7 @@ public class PoolManager : MonoBehaviour
     private readonly Dictionary<int, ObjectPool<GameObject>> pools = new Dictionary<int, ObjectPool<GameObject>>();
     private readonly Dictionary<int, int> instanceToPrefabId = new Dictionary<int, int>();
     private readonly Dictionary<int, Transform> poolParents = new Dictionary<int, Transform>();
+    private readonly Dictionary<int, IPoolable[]> cachedPoolables = new Dictionary<int, IPoolable[]>();
     private readonly HashSet<int> activeInstances = new HashSet<int>();
 
     [SerializeField] private int defaultCapacity = 16;
@@ -61,6 +62,7 @@ public class PoolManager : MonoBehaviour
         pools.Clear();
         instanceToPrefabId.Clear();
         poolParents.Clear();
+        cachedPoolables.Clear();
         activeInstances.Clear();
     }
 
@@ -69,6 +71,7 @@ public class PoolManager : MonoBehaviour
         pools.Clear();
         instanceToPrefabId.Clear();
         poolParents.Clear();
+        cachedPoolables.Clear();
         activeInstances.Clear();
     }
 
@@ -89,7 +92,9 @@ public class PoolManager : MonoBehaviour
             {
                 var obj = Instantiate(prefab, parentGo.transform);
                 obj.name = prefab.name;
-                instanceToPrefabId[obj.GetInstanceID()] = prefabId;
+                int id = obj.GetInstanceID();
+                instanceToPrefabId[id] = prefabId;
+                cachedPoolables[id] = obj.GetComponents<IPoolable>();
                 obj.SetActive(false);
                 return obj;
             },
@@ -117,6 +122,7 @@ public class PoolManager : MonoBehaviour
                 int id = obj.GetInstanceID();
                 activeInstances.Remove(id);
                 instanceToPrefabId.Remove(id);
+                cachedPoolables.Remove(id);
                 Destroy(obj);
             },
             collectionCheck: false,
@@ -197,18 +203,30 @@ public class PoolManager : MonoBehaviour
         return instance != null && instanceToPrefabId.ContainsKey(instance.GetInstanceID());
     }
 
-    private static void NotifySpawn(GameObject obj)
+    private void NotifySpawn(GameObject obj)
     {
-        var poolables = obj.GetComponents<IPoolable>();
+        if (obj == null) return;
+        int id = obj.GetInstanceID();
+        if (!cachedPoolables.TryGetValue(id, out var poolables))
+        {
+            poolables = obj.GetComponents<IPoolable>();
+            cachedPoolables[id] = poolables;
+        }
         for (int i = 0; i < poolables.Length; i++)
         {
             poolables[i].OnSpawnFromPool();
         }
     }
 
-    private static void NotifyReturn(GameObject obj)
+    private void NotifyReturn(GameObject obj)
     {
-        var poolables = obj.GetComponents<IPoolable>();
+        if (obj == null) return;
+        int id = obj.GetInstanceID();
+        if (!cachedPoolables.TryGetValue(id, out var poolables))
+        {
+            poolables = obj.GetComponents<IPoolable>();
+            cachedPoolables[id] = poolables;
+        }
         for (int i = 0; i < poolables.Length; i++)
         {
             poolables[i].OnReturnToPool();

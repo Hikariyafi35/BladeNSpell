@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class Attack : MonoBehaviour
 {
@@ -42,8 +43,11 @@ public class Attack : MonoBehaviour
             cooldownTimer -= Time.deltaTime;
         }
 
-        // Manual Blade Slash (LMB or Space)
-        if ((Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space)) && !isAttacking && cooldownTimer <= 0f)
+        // Manual Blade Slash (LMB when not clicking UI, Spacebar, or Mobile SLASH button)
+        bool mouseSlash = Input.GetMouseButton(0)
+            && !MobileControlsHUD.IsAnyTouchControlActive
+            && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject());
+        if ((mouseSlash || Input.GetKey(KeyCode.Space) || MobileControlsHUD.IsSlashHeld) && !isAttacking && cooldownTimer <= 0f)
         {
             TriggerSlash();
             return;

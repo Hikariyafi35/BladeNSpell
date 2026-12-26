@@ -1,4 +1,4 @@
-﻿fileFormatVersion: 2
+fileFormatVersion: 2
 guid: e1ab6212903c5bb48a93411e465e30af
 TextureImporter:
   internalIDToNameTable:
@@ -162,19 +162,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_0
       rect:
         serializedVersion: 2
-        x: 33
-        y: 4
-        width: 24
-        height: 46
+        x: 0
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: f327cf3440821f090800000000000000
+      spriteID: 8c9b41ca1d8774a4ab07ebbd9c002d50
       internalID: -8002571064075062721
       vertices: []
       indices: 
@@ -184,19 +184,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_1
       rect:
         serializedVersion: 2
-        x: 123
-        y: 2
-        width: 24
-        height: 47
+        x: 90
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 54a8df55e858effd0800000000000000
+      spriteID: 10f41e5ce8a191e4b8e78f585d868c32
       internalID: -2306259112792585659
       vertices: []
       indices: 
@@ -206,19 +206,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_2
       rect:
         serializedVersion: 2
-        x: 209
-        y: 2
-        width: 34
-        height: 50
+        x: 180
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a1c997193246fbd80800000000000000
+      spriteID: b866f116b43a1ab498f2b183bf81e7ac
       internalID: -8232751489882678246
       vertices: []
       indices: 
@@ -228,19 +228,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_3
       rect:
         serializedVersion: 2
-        x: 290
-        y: 1
-        width: 54
-        height: 55
+        x: 270
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 6abc32a9ef9d2b6e0800000000000000
+      spriteID: 3a1a79eb1edd55643bdb54497495cfda
       internalID: -1823155211600671834
       vertices: []
       indices: 
@@ -250,19 +250,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_4
       rect:
         serializedVersion: 2
-        x: 373
-        y: 1
-        width: 65
-        height: 56
+        x: 360
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 600f6e8f5f830e910800000000000000
+      spriteID: 5104855c549a51b45ab3650d2c318dc4
       internalID: 1864552874825412614
       vertices: []
       indices: 
@@ -272,19 +272,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_5
       rect:
         serializedVersion: 2
-        x: 462
-        y: 1
-        width: 67
-        height: 57
+        x: 450
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 7f2eb77d715bb4500800000000000000
+      spriteID: f53f427aaf82dcc479e72009b240688c
       internalID: 381597707447034615
       vertices: []
       indices: 
@@ -294,19 +294,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_6
       rect:
         serializedVersion: 2
-        x: 552
-        y: 1
-        width: 67
-        height: 54
+        x: 540
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: e1dd5f97566643a90800000000000000
+      spriteID: f28b0d3100384864c8d8667af20ebc7d
       internalID: -7335125307055809250
       vertices: []
       indices: 
@@ -316,19 +316,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_7
       rect:
         serializedVersion: 2
-        x: 640
-        y: 1
-        width: 71
-        height: 38
+        x: 630
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 3b1acf14cd3ff4090800000000000000
+      spriteID: c17414c150432854fb43bc52686d25d1
       internalID: -8047945881762356813
       vertices: []
       indices: 
@@ -338,19 +338,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_8
       rect:
         serializedVersion: 2
-        x: 729
-        y: 1
-        width: 72
-        height: 27
+        x: 720
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: e4e321c7870977490800000000000000
+      spriteID: e2fc515e9c95d2240991c72c3f5c90f1
       internalID: -7748565786715603378
       vertices: []
       indices: 
@@ -360,19 +360,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_9
       rect:
         serializedVersion: 2
-        x: 823
-        y: 1
-        width: 62
-        height: 11
+        x: 810
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 77f9830ac0b614230800000000000000
+      spriteID: f95e0f1e96c0ff84e91de5be37e1864f
       internalID: 3621293277354434423
       vertices: []
       indices: 
@@ -382,19 +382,19 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_10
       rect:
         serializedVersion: 2
-        x: 920
-        y: 1
-        width: 54
-        height: 7
+        x: 900
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a1444733ed3bc4750800000000000000
+      spriteID: cbd69d2a5b7492f49a5a8a49d6e45620
       internalID: 6290600546457109530
       vertices: []
       indices: 
@@ -404,20 +404,64 @@ TextureImporter:
       name: EvilCreature-Escape-Teleport_11
       rect:
         serializedVersion: 2
-        x: 1019
-        y: 2
-        width: 199
-        height: 13
+        x: 990
+        y: 0
+        width: 90
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: f78a1eb9707064010800000000000000
+      spriteID: 4413d8ce20edab64a96f121b13b965ba
       internalID: 1172632482238015615
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvilCreature-Escape-Teleport_12
+      rect:
+        serializedVersion: 2
+        x: 1080
+        y: 0
+        width: 90
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 058af1dd0882d2245a243207cc0621b7
+      internalID: 1565450301
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvilCreature-Escape-Teleport_13
+      rect:
+        serializedVersion: 2
+        x: 1170
+        y: 0
+        width: 90
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 14053563badd6bf4cbbba40fa5765bb7
+      internalID: -1400689360
       vertices: []
       indices: 
       edges: []
@@ -426,7 +470,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 1e3d9999d6b05a248a9978dbb013ab14
     internalID: 0
     vertices: []
     indices: 
@@ -440,6 +484,8 @@ TextureImporter:
       EvilCreature-Escape-Teleport_1: -2306259112792585659
       EvilCreature-Escape-Teleport_10: 6290600546457109530
       EvilCreature-Escape-Teleport_11: 1172632482238015615
+      EvilCreature-Escape-Teleport_12: 1565450301
+      EvilCreature-Escape-Teleport_13: -1400689360
       EvilCreature-Escape-Teleport_2: -8232751489882678246
       EvilCreature-Escape-Teleport_3: -1823155211600671834
       EvilCreature-Escape-Teleport_4: 1864552874825412614

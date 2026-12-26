@@ -12,12 +12,17 @@ public class MainMenu : MonoBehaviour
         // Auto-attach TitleScreenPolish when on the MainMenu scene so zero manual scene wiring is needed
         if (SceneManager.GetActiveScene().name == "MainMenu")
         {
-            titlePolish = GetComponent<TitleScreenPolish>() ?? gameObject.AddComponent<TitleScreenPolish>();
+            titlePolish = GetComponent<TitleScreenPolish>();
+            if (titlePolish == null) titlePolish = gameObject.AddComponent<TitleScreenPolish>();
         }
     }
 
     private void LoadWithTransition(string sceneName)
     {
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.ResetTimeLocks();
+        }
         Time.timeScale = 1f;
         if (titlePolish != null)
         {
@@ -25,7 +30,7 @@ public class MainMenu : MonoBehaviour
         }
         else
         {
-            SceneManager.LoadScene(sceneName);
+            SceneTransitionManager.LoadScene(sceneName);
         }
     }
 
