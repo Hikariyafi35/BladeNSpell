@@ -17,6 +17,7 @@ using UnityEngine.UI;
 public class MobileControlsHUD : MonoBehaviour
 {
     public const string PrefsModeKey = "TouchControlsMode"; // 0 = AUTO, 1 = ON, 2 = OFF
+    public const string PrefsControlPromptShownKey = "BladeNSpell_ControlPromptShown";
 
     public static MobileControlsHUD Instance { get; private set; }
 
@@ -39,6 +40,13 @@ public class MobileControlsHUD : MonoBehaviour
 
     private Bomb cachedBomb;
     private PauseGame cachedPause;
+    private Camera cachedMainCam;
+    private Transform cachedPlayerTransform;
+    private VirtualJoystickWidget joystickWidget;
+    private SlashButtonWidget slashWidget;
+    private ArrowAimButtonWidget arrowWidget;
+    private RectTransform pauseBtnRect;
+    private float pauseFlashTimer;
     private int activeTouchWidgets;
     private bool detectedTouchThisSession;
     private bool controlsVisible;
@@ -74,9 +82,27 @@ public class MobileControlsHUD : MonoBehaviour
         return Application.isMobilePlatform || Input.touchSupported;
     }
 
+    public static bool HasShownControlPrompt()
+    {
+        return PlayerPrefs.GetInt(PrefsControlPromptShownKey, 0) == 1;
+    }
+
+    public static void MarkControlPromptShown()
+    {
+        PlayerPrefs.SetInt(PrefsControlPromptShownKey, 1);
+        PlayerPrefs.Save();
+    }
+
+    public static void ResetControlPrompt()
+    {
+        PlayerPrefs.SetInt(PrefsControlPromptShownKey, 0);
+        PlayerPrefs.Save();
+    }
+
     public static void SetTouchEnabled(bool enabled)
     {
         PlayerPrefs.SetInt(PrefsModeKey, enabled ? 1 : 2);
+        PlayerPrefs.SetInt(PrefsControlPromptShownKey, 1);
         PlayerPrefs.Save();
         if (Instance != null)
         {
@@ -159,6 +185,11 @@ public class MobileControlsHUD : MonoBehaviour
 
         RefreshVisibility(force: false);
 
+        if (controlsVisible)
+        {
+            UpdateKeyboardVisualMirror();
+        }
+
         if (controlsVisible && bombCooldownFill != null)
         {
             if (cachedBomb == null) cachedBomb = FindFirstObjectByType<Bomb>();
@@ -192,6 +223,70 @@ public class MobileControlsHUD : MonoBehaviour
             if (!shouldShow)
             {
                 ResetAllInputs();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Mirrors live Keyboard & Mouse input onto the on-screen Joystick & Action Buttons when they are visible,
+    /// purely as responsive visual feedback (never mutates MoveInput / IsSlashHeld / touch state).
+    /// </summary>
+    private void UpdateKeyboardVisualMirror()
+    {
+        // 1. WASD / Arrow Keys -> smoothly deflect virtual joystick knob
+        if (joystickWidget != null)
+        {
+            Vector2 kbMove = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            if (kbMove.sqrMagnitude > 1f) kbMove.Normalize();
+            joystickWidget.SetKeyboardMirror(kbMove);
+        }
+
+        // 2. Spacebar / Left Mouse (when not clicking UI) -> SLASH button visual press & glow
+        bool pointerOverUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        if (slashWidget != null)
+        {
+            bool kbSlash = Input.GetKey(KeyCode.Space) || (Input.GetMouseButton(0) && !pointerOverUi);
+            slashWidget.SetKeyboardMirror(kbSlash);
+        }
+
+        // 3. Right Mouse -> ARROW button visual press, glow, & live directional aim knob
+        if (arrowWidget != null)
+        {
+            bool kbArrow = Input.GetMouseButton(1) && !pointerOverUi;
+            Vector2 aimDir = Vector2.right;
+            if (kbArrow)
+            {
+                if (cachedMainCam == null) cachedMainCam = Camera.main;
+                if (cachedPlayerTransform == null)
+                {
+                    var p = GameObject.FindGameObjectWithTag("Player");
+                    if (p != null) cachedPlayerTransform = p.transform;
+                }
+                if (cachedMainCam != null && cachedPlayerTransform != null)
+                {
+                    Vector3 mouseWorld = cachedMainCam.ScreenToWorldPoint(Input.mousePosition);
+                    Vector2 delta = (Vector2)(mouseWorld - cachedPlayerTransform.position);
+                    if (delta.sqrMagnitude > 0.001f) aimDir = delta.normalized;
+                }
+            }
+            arrowWidget.SetKeyboardMirror(kbArrow, aimDir);
+        }
+
+        // 4. ESC -> subtle visual press flash on PAUSE button
+        if (pauseBtnRect != null)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                pauseFlashTimer = 0.14f;
+            }
+            if (pauseFlashTimer > 0f)
+            {
+                pauseFlashTimer -= Time.unscaledDeltaTime;
+                pauseBtnRect.localScale = Vector3.one * 0.88f;
+            }
+            else if (pauseBtnRect.localScale != Vector3.one)
+            {
+                pauseBtnRect.localScale = Vector3.Lerp(pauseBtnRect.localScale, Vector3.one, Time.unscaledDeltaTime * 18f);
             }
         }
     }
@@ -310,7 +405,8 @@ public class MobileControlsHUD : MonoBehaviour
         hImg.raycastTarget = false;
 
         var widget = joyGo.AddComponent<VirtualJoystickWidget>();
-        widget.Init(this, rt, hRt, 76f);
+        widget.Init(this, rt, hRt, ringImg, hImg, 76f);
+        joystickWidget = widget;
     }
 
     private void BuildSlashButton(Transform parent, Sprite iconSprite)
@@ -327,7 +423,8 @@ public class MobileControlsHUD : MonoBehaviour
             out _
         );
         var widget = go.AddComponent<SlashButtonWidget>();
-        widget.Init(this);
+        widget.Init(this, go.GetComponent<Image>());
+        slashWidget = widget;
     }
 
     private void BuildArrowAimButton(Transform parent, Sprite iconSprite)
@@ -360,7 +457,8 @@ public class MobileControlsHUD : MonoBehaviour
         knobGo.SetActive(false);
 
         var widget = go.AddComponent<ArrowAimButtonWidget>();
-        widget.Init(this, go.GetComponent<RectTransform>(), kRt);
+        widget.Init(this, go.GetComponent<RectTransform>(), kRt, go.GetComponent<Image>());
+        arrowWidget = widget;
     }
 
     private void BuildBombButton(Transform parent)
@@ -420,6 +518,7 @@ public class MobileControlsHUD : MonoBehaviour
         var go = new GameObject("MobilePauseBtn");
         go.transform.SetParent(parent, false);
         var rt = go.AddComponent<RectTransform>();
+        pauseBtnRect = rt;
         rt.anchorMin = new Vector2(1f, 1f);
         rt.anchorMax = new Vector2(1f, 1f);
         rt.pivot = new Vector2(1f, 1f);
@@ -547,15 +646,48 @@ public class MobileControlsHUD : MonoBehaviour
         private MobileControlsHUD owner;
         private RectTransform baseRect;
         private RectTransform knobRect;
+        private Image ringImage;
+        private Image knobImage;
         private float maxRadius;
         private int activePointer = int.MinValue;
+        private Color baseRingColor = new Color(1f, 1f, 1f, 0.72f);
+        private Color baseKnobColor = new Color(1f, 0.96f, 0.88f, 0.95f);
 
-        public void Init(MobileControlsHUD hud, RectTransform baseRt, RectTransform knobRt, float radius)
+        public void Init(MobileControlsHUD hud, RectTransform baseRt, RectTransform knobRt, Image ringImg, Image knobImg, float radius)
         {
             owner = hud;
             baseRect = baseRt;
             knobRect = knobRt;
+            ringImage = ringImg;
+            knobImage = knobImg;
             maxRadius = radius;
+            if (ringImage != null) baseRingColor = ringImage.color;
+            if (knobImage != null) baseKnobColor = knobImage.color;
+        }
+
+        public void SetKeyboardMirror(Vector2 kbNormalized)
+        {
+            // Never override active touch drag
+            if (activePointer != int.MinValue || knobRect == null) return;
+
+            bool active = kbNormalized.sqrMagnitude > 0.01f;
+            Vector2 targetPos = active ? Vector2.ClampMagnitude(kbNormalized, 1f) * maxRadius : Vector2.zero;
+            knobRect.anchoredPosition = Vector2.Lerp(knobRect.anchoredPosition, targetPos, Time.unscaledDeltaTime * 20f);
+            if (!active && knobRect.anchoredPosition.sqrMagnitude < 0.25f)
+            {
+                knobRect.anchoredPosition = Vector2.zero;
+            }
+
+            if (ringImage != null)
+            {
+                Color targetRing = active ? new Color(1f, 0.94f, 0.72f, 0.92f) : baseRingColor;
+                ringImage.color = Color.Lerp(ringImage.color, targetRing, Time.unscaledDeltaTime * 16f);
+            }
+            if (knobImage != null)
+            {
+                Color targetKnob = active ? new Color(1f, 0.90f, 0.56f, 1f) : baseKnobColor;
+                knobImage.color = Color.Lerp(knobImage.color, targetKnob, Time.unscaledDeltaTime * 16f);
+            }
         }
 
         private void OnDisable()
@@ -568,6 +700,8 @@ public class MobileControlsHUD : MonoBehaviour
             if (activePointer != int.MinValue) return;
             activePointer = eventData.pointerId;
             owner?.RegisterTouchDelta(1);
+            if (ringImage != null) ringImage.color = new Color(1f, 0.94f, 0.72f, 0.92f);
+            if (knobImage != null) knobImage.color = new Color(1f, 0.90f, 0.56f, 1f);
             UpdateDrag(eventData);
         }
 
@@ -603,6 +737,8 @@ public class MobileControlsHUD : MonoBehaviour
                 owner?.RegisterTouchDelta(-1);
             }
             if (knobRect != null) knobRect.anchoredPosition = Vector2.zero;
+            if (ringImage != null) ringImage.color = baseRingColor;
+            if (knobImage != null) knobImage.color = baseKnobColor;
             owner?.SetMoveInput(Vector2.zero);
         }
     }
@@ -610,9 +746,28 @@ public class MobileControlsHUD : MonoBehaviour
     private class SlashButtonWidget : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         private MobileControlsHUD owner;
+        private Image bgImage;
+        private Color baseColor = new Color(1f, 0.86f, 0.82f, 0.92f);
         private int activePointer = int.MinValue;
 
-        public void Init(MobileControlsHUD hud) => owner = hud;
+        public void Init(MobileControlsHUD hud, Image bg)
+        {
+            owner = hud;
+            bgImage = bg;
+            if (bgImage != null) baseColor = bgImage.color;
+        }
+
+        public void SetKeyboardMirror(bool pressed)
+        {
+            if (activePointer != int.MinValue) return;
+            Vector3 targetScale = pressed ? Vector3.one * 0.90f : Vector3.one;
+            transform.localScale = Vector3.Lerp(transform.localScale, targetScale, Time.unscaledDeltaTime * 22f);
+            if (bgImage != null)
+            {
+                Color targetCol = pressed ? new Color(1f, 0.96f, 0.62f, 1f) : baseColor;
+                bgImage.color = Color.Lerp(bgImage.color, targetCol, Time.unscaledDeltaTime * 20f);
+            }
+        }
 
         private void OnDisable() => Release();
 
@@ -620,7 +775,8 @@ public class MobileControlsHUD : MonoBehaviour
         {
             if (activePointer != int.MinValue) return;
             activePointer = eventData.pointerId;
-            transform.localScale = Vector3.one * 0.92f;
+            transform.localScale = Vector3.one * 0.90f;
+            if (bgImage != null) bgImage.color = new Color(1f, 0.96f, 0.62f, 1f);
             owner?.RegisterTouchDelta(1);
             owner?.SetSlashHeld(true);
         }
@@ -639,6 +795,7 @@ public class MobileControlsHUD : MonoBehaviour
                 owner?.RegisterTouchDelta(-1);
             }
             transform.localScale = Vector3.one;
+            if (bgImage != null) bgImage.color = baseColor;
             owner?.SetSlashHeld(false);
         }
     }
@@ -648,15 +805,45 @@ public class MobileControlsHUD : MonoBehaviour
         private MobileControlsHUD owner;
         private RectTransform baseRect;
         private RectTransform knobRect;
+        private Image bgImage;
+        private Color baseColor = new Color(0.84f, 0.96f, 1f, 0.92f);
         private int activePointer = int.MinValue;
         private bool dragged;
         private Vector2 aimDir = Vector2.right;
 
-        public void Init(MobileControlsHUD hud, RectTransform baseRt, RectTransform knobRt)
+        public void Init(MobileControlsHUD hud, RectTransform baseRt, RectTransform knobRt, Image bg)
         {
             owner = hud;
             baseRect = baseRt;
             knobRect = knobRt;
+            bgImage = bg;
+            if (bgImage != null) baseColor = bgImage.color;
+        }
+
+        public void SetKeyboardMirror(bool pressed, Vector2 mouseAimDir)
+        {
+            if (activePointer != int.MinValue) return;
+            Vector3 targetScale = pressed ? Vector3.one * 0.91f : Vector3.one;
+            transform.localScale = Vector3.Lerp(transform.localScale, targetScale, Time.unscaledDeltaTime * 22f);
+            if (bgImage != null)
+            {
+                Color targetCol = pressed ? new Color(0.66f, 0.98f, 1f, 1f) : baseColor;
+                bgImage.color = Color.Lerp(bgImage.color, targetCol, Time.unscaledDeltaTime * 20f);
+            }
+            if (knobRect != null)
+            {
+                if (pressed)
+                {
+                    if (!knobRect.gameObject.activeSelf) knobRect.gameObject.SetActive(true);
+                    Vector2 targetPos = mouseAimDir.normalized * 38f;
+                    knobRect.anchoredPosition = Vector2.Lerp(knobRect.anchoredPosition, targetPos, Time.unscaledDeltaTime * 24f);
+                }
+                else if (knobRect.gameObject.activeSelf)
+                {
+                    knobRect.anchoredPosition = Vector2.zero;
+                    knobRect.gameObject.SetActive(false);
+                }
+            }
         }
 
         private void OnDisable() => Release(fire: false);
@@ -666,7 +853,8 @@ public class MobileControlsHUD : MonoBehaviour
             if (activePointer != int.MinValue) return;
             activePointer = eventData.pointerId;
             dragged = false;
-            transform.localScale = Vector3.one * 0.94f;
+            transform.localScale = Vector3.one * 0.92f;
+            if (bgImage != null) bgImage.color = new Color(0.66f, 0.98f, 1f, 1f);
             owner?.RegisterTouchDelta(1);
             owner?.SetArrowAim(true, aimDir);
             if (knobRect != null)
@@ -706,6 +894,7 @@ public class MobileControlsHUD : MonoBehaviour
                 owner?.RegisterTouchDelta(-1);
             }
             transform.localScale = Vector3.one;
+            if (bgImage != null) bgImage.color = baseColor;
             if (knobRect != null)
             {
                 knobRect.anchoredPosition = Vector2.zero;

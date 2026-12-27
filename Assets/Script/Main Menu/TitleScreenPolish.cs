@@ -40,6 +40,8 @@ public class TitleScreenPolish : MonoBehaviour
     private TMP_Text promptText;
     private Image fadeOverlay;
     private GameObject settingsModal;
+    private GameObject controlChoiceModal;
+    private RectTransform controlChoicePanelRect;
     private Slider musicSlider;
     private Slider sfxSlider;
     private TMP_Text musicValueText;
@@ -56,6 +58,7 @@ public class TitleScreenPolish : MonoBehaviour
     private bool isTransitioning;
 
     public bool IsSettingsOpen => settingsModal != null && settingsModal.activeSelf;
+    public bool IsControlChoiceOpen => controlChoiceModal != null && controlChoiceModal.activeSelf;
 
     private void Start()
     {
@@ -397,6 +400,9 @@ public class TitleScreenPolish : MonoBehaviour
         // 6. Settings Modal (Hidden by default)
         BuildSettingsModal(canvasGo.transform);
 
+        // 6b. First-Launch Control Mode Choice Alert (Keyboard & Mouse vs Touch Joystick)
+        BuildControlChoiceModal(canvasGo.transform);
+
         // 7. Fullscreen Cross-Fade Overlay (starts opaque dark-navy and fades in cleanly!)
         var fadeGo = new GameObject("SceneFadeOverlay");
         fadeGo.transform.SetParent(canvasGo.transform, false);
@@ -554,6 +560,220 @@ public class TitleScreenPolish : MonoBehaviour
         StretchFill(cTxt.rectTransform);
 
         settingsModal.SetActive(false);
+    }
+
+    private void BuildControlChoiceModal(Transform parent)
+    {
+        controlChoiceModal = new GameObject("ControlChoiceModal");
+        controlChoiceModal.transform.SetParent(parent, false);
+        StretchFill(controlChoiceModal.AddComponent<RectTransform>());
+
+        var dim = controlChoiceModal.AddComponent<Image>();
+        dim.color = new Color(0.02f, 0.03f, 0.07f, 0.80f);
+        dim.raycastTarget = true;
+
+        var theme = MedievalUITheme.Load();
+        var panelGo = new GameObject("Panel");
+        panelGo.transform.SetParent(controlChoiceModal.transform, false);
+        controlChoicePanelRect = panelGo.AddComponent<RectTransform>();
+        controlChoicePanelRect.anchorMin = new Vector2(0.5f, 0.5f);
+        controlChoicePanelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        controlChoicePanelRect.sizeDelta = new Vector2(780f, 440f);
+        controlChoicePanelRect.anchoredPosition = Vector2.zero;
+
+        var panelImg = panelGo.AddComponent<Image>();
+        MedievalUITheme.ApplySliced(panelImg, theme != null ? theme.modalBoardRivets : null, Color.white, 0.22f);
+
+        // Header Ribbon
+        var headerRibbon = new GameObject("HeaderRibbon");
+        headerRibbon.transform.SetParent(panelGo.transform, false);
+        var hrRt = headerRibbon.AddComponent<RectTransform>();
+        hrRt.anchorMin = new Vector2(0.5f, 1f);
+        hrRt.anchorMax = new Vector2(0.5f, 1f);
+        hrRt.pivot = new Vector2(0.5f, 1f);
+        hrRt.anchoredPosition = new Vector2(0f, -40f);
+        hrRt.sizeDelta = new Vector2(460f, 58f);
+        var hrImg = headerRibbon.AddComponent<Image>();
+        MedievalUITheme.ApplySliced(hrImg, theme != null ? theme.ribbonBanner : null, Color.white, 0.36f);
+        hrImg.raycastTarget = false;
+
+        var titleGo = new GameObject("Title");
+        titleGo.transform.SetParent(headerRibbon.transform, false);
+        var titleTxt = titleGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(titleTxt, bold: true);
+        titleTxt.text = "CHOOSE CONTROLS";
+        titleTxt.alignment = TextAlignmentOptions.Center;
+        titleTxt.fontSize = 26f;
+        titleTxt.characterSpacing = 2.2f;
+        titleTxt.color = new Color(1f, 0.90f, 0.56f, 1f);
+        StretchFill(titleTxt.rectTransform);
+
+        // Dark-Stained Wooden Inset Tray with crystal-clear instructions
+        var trayGo = new GameObject("InfoTray");
+        trayGo.transform.SetParent(panelGo.transform, false);
+        var trayRt = trayGo.AddComponent<RectTransform>();
+        trayRt.anchorMin = new Vector2(0.5f, 0.5f);
+        trayRt.anchorMax = new Vector2(0.5f, 0.5f);
+        trayRt.anchoredPosition = new Vector2(0f, 22f);
+        trayRt.sizeDelta = new Vector2(680f, 146f);
+        var trayImg = trayGo.AddComponent<Image>();
+        MedievalUITheme.ApplySliced(trayImg, theme != null ? theme.wideWoodBox : null, new Color(0.30f, 0.19f, 0.14f, 0.97f), 0.30f);
+        trayImg.raycastTarget = false;
+
+        var qGo = new GameObject("Question");
+        qGo.transform.SetParent(trayGo.transform, false);
+        var qTxt = qGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(qTxt, bold: true);
+        qTxt.text = "USE ON-SCREEN VIRTUAL JOYSTICK?";
+        qTxt.alignment = TextAlignmentOptions.Center;
+        qTxt.fontSize = 23f;
+        qTxt.color = new Color(1f, 0.93f, 0.64f, 1f);
+        qTxt.raycastTarget = false;
+        var qRt = qTxt.rectTransform;
+        qRt.anchorMin = new Vector2(0.05f, 0.54f);
+        qRt.anchorMax = new Vector2(0.95f, 0.92f);
+        qRt.offsetMin = Vector2.zero;
+        qRt.offsetMax = Vector2.zero;
+
+        var hintGo = new GameObject("Hint");
+        hintGo.transform.SetParent(trayGo.transform, false);
+        var hintTxt = hintGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(hintTxt, bold: false);
+        hintTxt.text = "Turn OFF for a clean Keyboard & Mouse screen, or ON for Mobile / Touch.\nYou can toggle JOYSTICK anytime from the Home screen or Pause Menu.";
+        hintTxt.alignment = TextAlignmentOptions.Center;
+        hintTxt.fontSize = 17f;
+        hintTxt.enableAutoSizing = true;
+        hintTxt.fontSizeMin = 13f;
+        hintTxt.fontSizeMax = 17f;
+        hintTxt.color = new Color(0.98f, 0.95f, 0.88f, 0.96f);
+        hintTxt.raycastTarget = false;
+        var hRt = hintTxt.rectTransform;
+        hRt.anchorMin = new Vector2(0.05f, 0.08f);
+        hRt.anchorMax = new Vector2(0.95f, 0.56f);
+        hRt.offsetMin = Vector2.zero;
+        hRt.offsetMax = Vector2.zero;
+
+        // Horizontal Button Row (LayoutGroup-safe with UIButtonJuice!)
+        var btnRowGo = new GameObject("ChoiceButtonsRow");
+        btnRowGo.transform.SetParent(panelGo.transform, false);
+        var rowRt = btnRowGo.AddComponent<RectTransform>();
+        rowRt.anchorMin = new Vector2(0.5f, 0f);
+        rowRt.anchorMax = new Vector2(0.5f, 0f);
+        rowRt.pivot = new Vector2(0.5f, 0f);
+        rowRt.anchoredPosition = new Vector2(0f, 54f);
+        rowRt.sizeDelta = new Vector2(680f, 88f);
+
+        var hlg = btnRowGo.AddComponent<HorizontalLayoutGroup>();
+        hlg.spacing = 28f;
+        hlg.childAlignment = TextAnchor.MiddleCenter;
+        hlg.childControlWidth = true;
+        hlg.childControlHeight = true;
+        hlg.childForceExpandWidth = true;
+        hlg.childForceExpandHeight = true;
+
+        CreateControlChoiceButton(
+            btnRowGo.transform,
+            "KeyboardMouseBtn",
+            "KEYBOARD & MOUSE",
+            "Joystick OFF  •  [ Press 1 ]",
+            theme != null ? theme.buttonWoodWarm : null,
+            new Color(0.92f, 0.86f, 0.78f, 1f),
+            () => SelectInitialControlMode(useJoystick: false)
+        );
+
+        CreateControlChoiceButton(
+            btnRowGo.transform,
+            "TouchJoystickBtn",
+            "TOUCH / JOYSTICK",
+            "Joystick ON  •  [ Press 2 ]",
+            theme != null ? theme.buttonWoodDark : null,
+            new Color(0.86f, 0.92f, 0.98f, 1f),
+            () => SelectInitialControlMode(useJoystick: true)
+        );
+
+        controlChoiceModal.SetActive(false);
+    }
+
+    private void CreateControlChoiceButton(
+        Transform parent, string name, string mainTitle, string subLabel,
+        Sprite sprite, Color tint, UnityEngine.Events.UnityAction onClick)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.AddComponent<RectTransform>();
+
+        var img = go.AddComponent<Image>();
+        MedievalUITheme.ApplySliced(img, sprite, tint, 0.30f);
+
+        var btn = go.AddComponent<Button>();
+        btn.onClick.AddListener(onClick);
+        go.AddComponent<UIButtonJuice>();
+
+        var titleGo = new GameObject("MainTitle");
+        titleGo.transform.SetParent(go.transform, false);
+        var tTxt = titleGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(tTxt, bold: true);
+        tTxt.text = mainTitle;
+        tTxt.alignment = TextAlignmentOptions.Center;
+        tTxt.fontSize = 21f;
+        tTxt.color = new Color(1f, 0.96f, 0.84f, 1f);
+        tTxt.raycastTarget = false;
+        var tRt = tTxt.rectTransform;
+        tRt.anchorMin = new Vector2(0.04f, 0.44f);
+        tRt.anchorMax = new Vector2(0.96f, 0.90f);
+        tRt.offsetMin = Vector2.zero;
+        tRt.offsetMax = Vector2.zero;
+
+        var subGo = new GameObject("SubLabel");
+        subGo.transform.SetParent(go.transform, false);
+        var sTxt = subGo.AddComponent<TextMeshProUGUI>();
+        MedievalUITheme.ApplyFont(sTxt, bold: false);
+        sTxt.text = subLabel;
+        sTxt.alignment = TextAlignmentOptions.Center;
+        sTxt.fontSize = 14f;
+        sTxt.color = new Color(1f, 0.88f, 0.56f, 0.95f);
+        sTxt.raycastTarget = false;
+        var sRt = sTxt.rectTransform;
+        sRt.anchorMin = new Vector2(0.04f, 0.10f);
+        sRt.anchorMax = new Vector2(0.96f, 0.44f);
+        sRt.offsetMin = Vector2.zero;
+        sRt.offsetMax = Vector2.zero;
+    }
+
+    public void ShowControlChoiceModal()
+    {
+        if (controlChoiceModal == null) return;
+        controlChoiceModal.SetActive(true);
+        if (controlChoicePanelRect != null)
+        {
+            StartCoroutine(PopInControlChoiceCoroutine());
+        }
+    }
+
+    private IEnumerator PopInControlChoiceCoroutine()
+    {
+        if (controlChoicePanelRect == null) yield break;
+        controlChoicePanelRect.localScale = Vector3.one * 0.82f;
+        yield return Ease.Tween(0.28f, t =>
+        {
+            if (controlChoicePanelRect != null)
+                controlChoicePanelRect.localScale = Vector3.LerpUnclamped(Vector3.one * 0.82f, Vector3.one, t);
+        }, Ease.OutBack, unscaled: true);
+        if (controlChoicePanelRect != null) controlChoicePanelRect.localScale = Vector3.one;
+    }
+
+    private void SelectInitialControlMode(bool useJoystick)
+    {
+        MobileControlsHUD.SetTouchEnabled(useJoystick);
+        RefreshTouchToggles(instant: false);
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlaySFX("button click", useJoystick ? 1.04f : 0.94f, useJoystick ? 1.12f : 1.02f, 0.9f);
+        }
+        if (controlChoiceModal != null)
+        {
+            controlChoiceModal.SetActive(false);
+        }
     }
 
     private (Slider, TMP_Text) CreateVolumeRow(Transform parent, string label, float posY, float initialValue, UnityEngine.Events.UnityAction<float> onChanged)
@@ -717,6 +937,12 @@ public class TitleScreenPolish : MonoBehaviour
             if (logoRect != null) logoRect.localScale = logoBaseScale;
             logoReady = true;
         }
+
+        // First-launch Control Mode Alert so players immediately choose Keyboard & Mouse vs Touch Joystick
+        if (!MobileControlsHUD.HasShownControlPrompt())
+        {
+            ShowControlChoiceModal();
+        }
     }
 
     public void FadeAndLoadScene(string sceneName)
@@ -816,7 +1042,20 @@ public class TitleScreenPolish : MonoBehaviour
             }
         }
 
-        // 5. Keyboard Shortcuts: ESC toggles Settings, Enter/Space starts game!
+        // 5. Keyboard Shortcuts: First-launch Control Choice (1/2), ESC toggles Settings, Enter/Space starts game!
+        if (IsControlChoiceOpen)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+            {
+                SelectInitialControlMode(useJoystick: false);
+            }
+            else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))
+            {
+                SelectInitialControlMode(useJoystick: true);
+            }
+            return;
+        }
+
         if (Input.GetKeyDown(KeyCode.Escape) && IsSettingsOpen)
         {
             ToggleSettingsModal();
