@@ -70,3 +70,13 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# YouTube research & edit kit (local secrets, downloads, renders, SFX)
+tools/.env
+tools/**/__pycache__/
+research/*
+!research/.gitkeep
+sfx/*
+!sfx/README.md
+videos/
+brand/ideas_doc.md
